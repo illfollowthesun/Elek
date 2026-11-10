@@ -1,6 +1,6 @@
 import pytest
 
-from ayikla.core import RAW_EXTENSIONS, ShootSession, ConflictError, pair_photos, KEPT, EDIT, REJECTED
+from elek.core import RAW_EXTENSIONS, ShootSession, ConflictError, pair_photos, KEPT, EDIT, REJECTED
 
 
 @pytest.mark.parametrize('extension', sorted(RAW_EXTENSIONS))

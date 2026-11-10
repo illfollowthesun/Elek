@@ -7,9 +7,9 @@ from PySide6.QtCore import QSize, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from ayikla.core import EDIT, KEPT, REJECTED
-from ayikla.images import read_image
-from ayikla.ui import MainWindow
+from elek.core import EDIT, KEPT, REJECTED
+from elek.images import read_image
+from elek.ui import MainWindow
 
 
 @pytest.fixture(scope="module")
@@ -43,10 +43,10 @@ def make_jpeg(folder: Path, name: str, raw=True):
 
 
 def test_unreadable_settings_still_allow_shoot_and_decisions(app, shoot, monkeypatch):
-    from ayikla.preferences import Preferences
+    from elek.preferences import Preferences
     preferences = Preferences()
     preferences.read_error = True
-    monkeypatch.setattr("ayikla.ui.Preferences", lambda: preferences)
+    monkeypatch.setattr("elek.ui.Preferences", lambda: preferences)
     make_jpeg(shoot, "IMG_1")
     window = MainWindow()
     try:

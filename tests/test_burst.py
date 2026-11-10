@@ -6,10 +6,10 @@ from PySide6.QtCore import QPointF, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from ayikla import core
-from ayikla.core import ShootSession, ConflictError
-from ayikla.metadata import CaptureInfo, burst_groups
-from ayikla.compare import BurstCompare
+from elek import core
+from elek.core import ShootSession, ConflictError
+from elek.metadata import CaptureInfo, burst_groups
+from elek.compare import BurstCompare
 
 
 def test_burst_group_undo_after_restart(shoot, make_pair):

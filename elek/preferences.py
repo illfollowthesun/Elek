@@ -9,13 +9,23 @@ from pathlib import Path
 #   fast:   → Keep, ← Reject, ↑/↓ previous/next (the original map, and the default)
 #   browse: ← → previous/next, Enter Keep, X/Delete Reject
 ARROW_KEY_MODES = ("fast", "browse")
+SETTINGS = "elek_settings.jsonl"
+LEGACY_SETTINGS = "ayikla_settings.jsonl"
+
+
+def settings_path(directory: Path) -> Path:
+    current, legacy = directory / SETTINGS, directory / LEGACY_SETTINGS
+    if not os.path.lexists(current) and os.path.lexists(legacy):
+        return legacy
+    return current
 
 
 class Preferences:
     def __init__(self, directory: str | Path | None = None):
         default = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
-        self.directory = Path(directory or os.environ.get("AYIKLA_STATE_DIR", default))
-        self.path = self.directory / "ayikla_settings.jsonl"
+        self.directory = Path(directory or os.environ.get("ELEK_STATE_DIR")
+                              or os.environ.get("AYIKLA_STATE_DIR") or default)
+        self.path = settings_path(self.directory)
         self.recent: list[str] = []
         self.window: dict = {}
         self.write_xmp = True

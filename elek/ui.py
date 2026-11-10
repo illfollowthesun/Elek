@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import __version__
-from .core import EDIT, KEPT, REJECTED, AyiklaError, Photo, ShootSession
+from .core import EDIT, KEPT, REJECTED, ElekError, Photo, ShootSession
 from .images import ImageCache
 from .color_browser import ColorBrowser
 from .metadata import burst_groups, burst_hints, read_metadata
@@ -192,7 +192,7 @@ class MainWindow(QMainWindow):
         self._pool.setMaxThreadCount(1)
         self.cache = ImageCache(self)
         self.cache.loaded.connect(self._image_loaded)
-        self.setWindowTitle(f"Ayikla {__version__} · Beta")
+        self.setWindowTitle(f"Elek {__version__} · Beta")
         self.setWindowIcon(app_icon())
         self.resize(1380, 900)
         self.setMinimumSize(1024, 680)
@@ -222,7 +222,7 @@ class MainWindow(QMainWindow):
         header.setSpacing(24)
         identity = QHBoxLayout()
         identity.setSpacing(16)
-        identity.addWidget(label("AYIKLA", "brand"))
+        identity.addWidget(label("ELEK", "brand"))
         self.folder_label = ElidedLabel("From shoot to shortlist.")
         self.folder_label.setObjectName("muted")
         identity.addWidget(self.folder_label, 1)
@@ -731,7 +731,7 @@ class MainWindow(QMainWindow):
         self.cache.clear()
         self.folder_label.setText(self.session.root.name)
         self.folder_label.setToolTip(str(self.session.root))
-        self.setWindowTitle(f"{self.session.root.name} — Ayikla {__version__} · Beta")
+        self.setWindowTitle(f"{self.session.root.name} — Elek {__version__} · Beta")
         self.mode, resume_key, resumed = self.session.resume_position
         self.pages.setCurrentIndex(1)
         recovered = self.session.recovery_count
@@ -879,7 +879,7 @@ class MainWindow(QMainWindow):
             self.canvas.update()
             self._update_enabled()
             QTimer.singleShot(0, self._position_toast)
-        except (OSError, AyiklaError) as error:
+        except (OSError, ElekError) as error:
             self._show_error(error)
 
     def _request_image(self):
@@ -1103,7 +1103,7 @@ class MainWindow(QMainWindow):
 
     def _help_text(self):
         keys = ARROW_MODES[self.arrow_mode]
-        return (f"KEYBOARD · AYIKLA {__version__} · BETA\n"
+        return (f"KEYBOARD · ELEK {__version__} · BETA\n"
                 f"Arrow keys: {keys['name']}  ·  change in Settings → Arrow keys\n\n"
                 "ROUND 1 · KEEP OR REJECT\n"
                 f"{keys['keep']}   Keep → 01_secilen\n"
@@ -1223,12 +1223,12 @@ class MainWindow(QMainWindow):
             return
         try:
             if name not in {"", KEPT, EDIT, REJECTED}:
-                raise AyiklaError("Only folders inside this shoot can be opened.")
+                raise ElekError("Only folders inside this shoot can be opened.")
             path = self.session._path(name) if name else self.session.root
             path.mkdir(exist_ok=True)
             if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
                 raise OSError(f"Could not open Explorer. Open this folder manually: {path}")
-        except (OSError, AyiklaError) as error:
+        except (OSError, ElekError) as error:
             self._show_error(error)
 
     def toggle_fullscreen(self):

@@ -9,8 +9,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from ayikla.core import EDIT, KEPT, LOG, REJECTED
-from ayikla.ui import MainWindow
+from elek.core import EDIT, KEPT, LOG, REJECTED
+from elek.ui import MainWindow
 
 
 @pytest.fixture(scope="module")
@@ -66,7 +66,7 @@ def test_delete_moves_pair_and_z_restores_exact_paths(app, window, shoot, raw, c
     assert window.session.snapshot().total == 1 and len(window.session.snapshot().rejected) == 1
     assert {path.name: path.read_bytes() for path in (shoot / REJECTED).iterdir()
             if path.suffix.lower() != ".xmp"} == original
-    from ayikla.xmp import XMP
+    from elek.xmp import XMP
     from test_xmp import property_value
     sidecar = next((shoot / REJECTED).glob("*.xmp"))
     assert property_value(sidecar.read_bytes(), XMP, "Rating") == "-1"

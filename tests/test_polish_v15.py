@@ -9,9 +9,9 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import QApplication
 
-from ayikla import images
-from ayikla.compare import BurstCompare
-from ayikla.ui import MainWindow
+from elek import images
+from elek.compare import BurstCompare
+from elek.ui import MainWindow
 from scripts.polish_checks import check_start, check_gallery, check_compare
 
 

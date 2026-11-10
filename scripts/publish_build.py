@@ -7,23 +7,29 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from ayikla.core import is_link, move_no_replace
+from elek.core import is_link, move_no_replace
+from elek.preferences import SETTINGS, settings_path
 
 
 def publish(root: Path, staged: Path) -> Path:
     root, staged = root.resolve(), staged.resolve()
-    target = root / "dist" / "Ayikla"
+    target = root / "dist" / "Elek"
     archived = root / ".tmp" / "replaced-builds" / uuid.uuid4().hex
+    legacy = root / "dist" / "Ayikla"
     for path in (staged, target, archived):
         if not path.is_relative_to(root) or path == root:
             raise ValueError("Build paths must stay inside the project")
         if any(is_link(part) for part in (path, *path.parents) if part.is_relative_to(root)):
             raise ValueError("Build paths cannot be links")
-    if staged == target or not (staged / "Ayikla.exe").is_file():
+    if staged == target or not (staged / "Elek.exe").is_file():
         raise ValueError("Staged executable missing")
-    settings = target / "ayikla_settings.jsonl"
+    settings = settings_path(target)
+    if not settings.exists() and not target.exists():
+        settings = settings_path(legacy)
+    if any(is_link(path) for path in (settings, settings.parent)):
+        raise ValueError("Settings paths cannot be links")
     if settings.exists():
-        with settings.open("rb") as source, (staged / settings.name).open("xb") as destination:
+        with settings.open("rb") as source, (staged / SETTINGS).open("xb") as destination:
             shutil.copyfileobj(source, destination)
     target.parent.mkdir(parents=True, exist_ok=True)
     previous = target.exists()

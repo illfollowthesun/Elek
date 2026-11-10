@@ -8,8 +8,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from ayikla.core import KEPT, REJECTED
-from ayikla.ui import MainWindow
+from elek.core import KEPT, REJECTED
+from elek.ui import MainWindow
 
 
 @pytest.fixture(scope="module")

@@ -22,7 +22,7 @@ def run_smoke(app, window, output: str) -> None:
         for name in ("segoeui.ttf", "segoeuib.ttf", "seguisym.ttf"):
             QFontDatabase.addApplicationFont(str(font_root / name))
     assert window.isFullScreen()
-    assert __version__ in window.windowTitle()
+    assert window.windowTitle() == f"Elek {__version__} · Beta"
     window.showNormal()
     window.resize(1440, 960)
     directory = Path(output).resolve() / f"smoke-{uuid.uuid4().hex[:12]}"
@@ -78,10 +78,6 @@ def run_smoke(app, window, output: str) -> None:
     for name, payload in helpers.items():
         with (shoot / name).open("xb") as stream:
             stream.write(payload)
-    window.grab().save(str(directory / "welcome.png"))
-    for card in window.step_cards:
-        body = card.findChildren(QLabel)[-1]
-        assert body.wordWrap() and body.height() >= body.fontMetrics().lineSpacing() * 2
     started, stage, finished = time.monotonic(), 0, False
     checks = []
     timer = QTimer(window)
@@ -128,12 +124,16 @@ def run_smoke(app, window, output: str) -> None:
                 assert window.pages.currentWidget() is window.arrow_page
                 window.set_arrow_mode("fast")
                 assert window.pages.currentIndex() == 0 and window.preferences.arrow_keys == "fast"
+                screenshot("welcome")
+                for card in window.step_cards:
+                    body = card.findChildren(QLabel)[-1]
+                    assert body.wordWrap() and body.height() >= body.fontMetrics().lineSpacing() * 2
                 window.open_folder(shoot)
             elif stage == 1:
                 assert window.session and window.current.key == "img_0001"
                 assert window.session.snapshot().total == 4
                 assert window.session.ignored_files == {"appledouble": 8, "metadata": 3}
-                assert window.photo_info.parentWidget() is window.controls
+                assert window.controls.isAncestorOf(window.photo_info)
                 assert window.counter.text().startswith("Round 1") and "01_secilen" in window.keep_button.toolTip()
                 assert "8 macOS helper files (._) ignored" in window.ignored_action.text()
                 if window.canvas.image.isNull():
@@ -319,7 +319,8 @@ def run_smoke(app, window, output: str) -> None:
                     return
                 assert dialog.cells[0].property("selected") and dialog.cells[0].frameWidth() == 2
                 assert len({button.height() for button in dialog.buttons}) == 1
-                assert all(pane.corner_label.text() == str(i + 1) for i, pane in enumerate(dialog.panes))
+                assert all(pane.corner_label.text().startswith(f"{i + 1}  ·  BURST_{i + 1}.JPG")
+                           for i, pane in enumerate(dialog.panes))
                 assert dialog.grab().save(str(directory / "burst-compare.png"))
                 key(Qt.Key.Key_F, dialog)
             elif stage == 30:
@@ -452,7 +453,7 @@ def run_smoke(app, window, output: str) -> None:
                 checks.append("1.4 portable resume toast, start from first and median ETA after ten decisions")
                 checks.append("1.4 recursive card import with SHA-256, remembered root, duplicate skip after culling and cooperative cancellation")
                 checks.append("1.4 JPEG/PDF contact sheet, collision-safe export and grouped undo")
-                checks.append("1.5 wrapped start cards, single progress counter, two-row footer, image-anchored burst badge and keeper border/number badges")
+                checks.append("1.5 wrapped start cards, single progress counter, navigation controls, image-anchored burst badge and keeper border/number badges")
                 assert window.previous_button.text() == "↑  Previous" and window.undo_button.isVisible()
                 assert "Arrow keys: Fast culling" in window._help_text()
                 checks.append("1.6 first-launch arrow-key choice saved, Undo / Previous / Next buttons, grouped help")

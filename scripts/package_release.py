@@ -8,14 +8,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from ayikla import __version__
-from ayikla.core import is_link, RAW_EXTENSIONS, PREVIEW_EXTENSIONS
+from elek import __version__
+from elek.core import (ARCHIVE, LEGACY_ARCHIVE, LEGACY_LOG, LOG, PREVIEW_EXTENSIONS,
+                       RAW_EXTENSIONS, SHOOT_LOCK, is_link)
+from elek.importer import IMPORT_LOG, LEGACY_IMPORT_LOG
+from elek.preferences import LEGACY_SETTINGS, SETTINGS
 
 
 def package(root: Path, filename: str | None = None) -> Path:
     root = root.resolve(strict=True)
-    bundle = root / "dist" / "Ayikla"
-    filename = filename or f"Ayikla-{__version__}-Windows-x64.zip"
+    bundle = root / "dist" / "Elek"
+    filename = filename or f"Elek-{__version__}-Windows-x64.zip"
     if Path(filename).name != filename or not filename.endswith(".zip") or ":" in filename:
         raise ValueError("Release filename must be a ZIP basename")
     destination = root / "dist" / filename
@@ -33,17 +36,18 @@ def package(root: Path, filename: str | None = None) -> Path:
         raise FileNotFoundError("Built runtime missing")
     # Only named distribution inputs are allowed at the bundle root. Existing
     # settings, journals, test reports, screenshots and photos are never added.
-    inputs = [(bundle / "Ayikla.exe", "Ayikla/Ayikla.exe"),
-              (bundle / "MasaustuKisayolu.ps1", "Ayikla/MasaustuKisayolu.ps1"),
-              (root / "BETA.md", "Ayikla/GETTING_STARTED.md")]
-    private_names = {"ayikla_settings.jsonl", "ayikla_log.jsonl", "ayikla_import.jsonl", ".ayikla.lock"}
+    inputs = [(bundle / "Elek.exe", "Elek/Elek.exe"),
+              (bundle / "MasaustuKisayolu.ps1", "Elek/MasaustuKisayolu.ps1"),
+              (root / "BETA.md", "Elek/GETTING_STARTED.md")]
+    private_names = {SETTINGS, LEGACY_SETTINGS, LOG, LEGACY_LOG, IMPORT_LOG,
+                     LEGACY_IMPORT_LOG, ARCHIVE, LEGACY_ARCHIVE, SHOOT_LOCK, "ayikla_picks.json"}
     for path in sorted(runtime.rglob("*")):
         checked(path)
         if (path.name.casefold() in private_names or path.name.casefold().startswith("contact_sheet_")
                 or path.suffix.casefold() in RAW_EXTENSIONS | PREVIEW_EXTENSIONS | {".xmp"}):
             raise ValueError("Unexpected private data in the built runtime")
         if path.is_file():
-            inputs.append((path, "Ayikla/" + path.relative_to(bundle).as_posix()))
+            inputs.append((path, "Elek/" + path.relative_to(bundle).as_posix()))
     for path, _ in inputs:
         checked(path)
         if not path.is_file():

@@ -11,9 +11,9 @@ from PySide6.QtGui import QFontDatabase
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel
 
-from ayikla.core import EDIT, KEPT, LOG, REJECTED
-from ayikla import __version__
-from ayikla.ui import MainWindow
+from elek.core import EDIT, KEPT, LOG, REJECTED
+from elek import __version__
+from elek.ui import MainWindow
 
 
 @pytest.fixture(scope="module")
@@ -81,7 +81,7 @@ def test_folder_menu_opens_only_managed_shoot_directories(app, window, shoot, mo
     wait(app, lambda: not window.busy)
     assert all("(1)" in window.folder_actions[name].text() for name in (KEPT, EDIT, REJECTED))
     opened = []
-    monkeypatch.setattr("ayikla.ui.QDesktopServices.openUrl",
+    monkeypatch.setattr("elek.ui.QDesktopServices.openUrl",
                         lambda url: opened.append(Path(url.toLocalFile())) or True)
     before = (shoot / LOG).read_bytes()
     for name in ("", KEPT, EDIT, REJECTED):
@@ -95,7 +95,7 @@ def test_folder_menu_opens_only_managed_shoot_directories(app, window, shoot, mo
 def test_current_photo_folder_and_summary_links_follow_moved_files(app, window, shoot, monkeypatch):
     open_photos(app, window, shoot)
     opened = []
-    monkeypatch.setattr("ayikla.ui.QDesktopServices.openUrl",
+    monkeypatch.setattr("elek.ui.QDesktopServices.openUrl",
                         lambda url: opened.append(Path(url.toLocalFile())) or True)
     window.current_folder_button.click()
     assert opened[-1] == shoot
@@ -117,7 +117,7 @@ def test_current_photo_folder_and_summary_links_follow_moved_files(app, window, 
 
 def test_folder_open_failure_has_actionable_error(app, window, shoot, monkeypatch):
     open_photos(app, window, shoot)
-    monkeypatch.setattr("ayikla.ui.QDesktopServices.openUrl", lambda url: False)
+    monkeypatch.setattr("elek.ui.QDesktopServices.openUrl", lambda url: False)
     window.folder_actions[KEPT].trigger()
     assert "Could not open Explorer" in str(window.last_error)
     assert str(shoot / KEPT) in str(window.last_error)

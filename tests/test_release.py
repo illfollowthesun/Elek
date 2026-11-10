@@ -4,16 +4,16 @@ from pathlib import Path
 
 import pytest
 
-from ayikla import __version__
+from elek import __version__
 from scripts.package_release import package
 
 
 @pytest.fixture
 def bundle(tmp_path):
-    directory = tmp_path / "dist" / "Ayikla"
+    directory = tmp_path / "dist" / "Elek"
     runtime = directory / "_internal"
     runtime.mkdir(parents=True)
-    (directory / "Ayikla.exe").write_bytes(b"generated executable")
+    (directory / "Elek.exe").write_bytes(b"generated executable")
     (directory / "MasaustuKisayolu.ps1").write_text("# shortcut", "utf-8")
     (runtime / "Qt6Core.dll").write_bytes(b"generated runtime")
     (runtime / "licenses").mkdir()
@@ -30,9 +30,9 @@ def test_release_excludes_private_data_and_preserves_all_inputs(tmp_path, bundle
     with zipfile.ZipFile(result) as archive:
         assert archive.testzip() is None
         assert set(archive.namelist()) == {
-            "Ayikla/Ayikla.exe", "Ayikla/MasaustuKisayolu.ps1", "Ayikla/GETTING_STARTED.md",
-            "Ayikla/_internal/Qt6Core.dll", "Ayikla/_internal/licenses/NOTICE.txt"}
-        assert archive.read("Ayikla/Ayikla.exe") == b"generated executable"
+            "Elek/Elek.exe", "Elek/MasaustuKisayolu.ps1", "Elek/GETTING_STARTED.md",
+            "Elek/_internal/Qt6Core.dll", "Elek/_internal/licenses/NOTICE.txt"}
+        assert archive.read("Elek/Elek.exe") == b"generated executable"
         assert all(b"PRIVATE DATA" not in archive.read(name) for name in archive.namelist())
     assert all(p.read_bytes() == data for p, data in before.items())
 
@@ -52,7 +52,7 @@ def test_release_rejects_paths(tmp_path, bundle, filename):
     assert not list((tmp_path / "dist").glob("*.zip"))
 
 
-@pytest.mark.parametrize("name", ["ayikla_settings.jsonl", "ayikla_import.jsonl", "contact_sheet_2026.pdf", "PHOTO.JPG", "PHOTO.RAF", "PHOTO.ARW", "PHOTO.ORF", "SCAN.TIF", "SCAN.TIFF", "PHOTO.xmp"])
+@pytest.mark.parametrize("name", ["ayikla_settings.jsonl", "elek_settings.jsonl", "ayikla_import.jsonl", "elek_import.jsonl", "contact_sheet_2026.pdf", "PHOTO.JPG", "PHOTO.RAF", "PHOTO.ARW", "PHOTO.ORF", "SCAN.TIF", "SCAN.TIFF", "PHOTO.xmp"])
 def test_release_refuses_unexpected_private_runtime_data(tmp_path, bundle, name):
     (bundle / "_internal" / name).write_bytes(b"private")
     with pytest.raises(ValueError, match="private"):

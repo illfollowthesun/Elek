@@ -26,23 +26,27 @@ from .file_access import file_guard
 KEPT = "01_secilen"
 EDIT = "02_edit"
 REJECTED = "_red"
-ARCHIVE = ".ayikla_saklanan"
-LOG = "ayikla_log.jsonl"
+ARCHIVE = ".elek_saklanan"
+LEGACY_ARCHIVE = ".ayikla_saklanan"
+LOG = "elek_log.jsonl"
+LEGACY_LOG = "ayikla_log.jsonl"
+# Share the on-disk lock with older versions of the app.
+SHOOT_LOCK = ".ayikla.lock"
 VERSION = 1
 PREVIEW_EXTENSIONS = frozenset({".jpg", ".jpeg", ".tif", ".tiff"})
 RAW_EXTENSIONS = frozenset({".cr3", ".cr2", ".crw", ".raf", ".arw", ".srf", ".sr2",
                             ".orf", ".nef", ".nrw", ".rw2", ".rwl", ".pef", ".dng", ".srw"})
 
 
-class AyiklaError(Exception):
+class ElekError(Exception):
     """A recoverable error that can be shown to the user."""
 
 
-class ConflictError(AyiklaError):
+class ConflictError(ElekError):
     pass
 
 
-class RecoveryError(AyiklaError):
+class RecoveryError(ElekError):
     pass
 
 
@@ -143,7 +147,7 @@ def rescan_on_conflict(method):
         except (ConflictError, FileNotFoundError):
             try:
                 self.rescan()
-            except (AyiklaError, OSError):
+            except (ElekError, OSError):
                 pass  # Keep the original conflict and the last valid index.
             raise
     return guarded
@@ -159,7 +163,7 @@ def _native_move_no_replace(source: Path, target: Path) -> None:
     if os.path.lexists(target):
         raise FileExistsError(f"Destination already exists: {target}")
     if sys.platform != "win32":
-        raise AyiklaError("Ayikla's safe move engine requires Windows.")
+        raise ElekError("Elek's safe move engine requires Windows.")
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     move = kernel32.MoveFileExW
     move.argtypes = [ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint32]
@@ -179,7 +183,7 @@ class ShootSession:
         self.palette_cache = palette_cache if palette_cache is not None else {}
         self.root = Path(root).resolve(strict=True)
         if not self.root.is_dir():
-            raise AyiklaError("Choose a shoot folder.")
+            raise ElekError("Choose a shoot folder.")
         self._lock = None
         self._log = None
         self.transactions: dict[str, dict] = {}
@@ -198,16 +202,25 @@ class ShootSession:
         self._snapshot: Snapshot | None = None
         self.ignored_files: dict[str, int] = {}
         try:
-            for name in (KEPT, EDIT, REJECTED, ARCHIVE, LOG, ".ayikla.lock"):
+            for name in (KEPT, EDIT, REJECTED, ARCHIVE, LEGACY_ARCHIVE, SHOOT_LOCK):
                 self._path(name)
             self._acquire_lock()
-            self._log = (self.root / LOG).open("a+b", buffering=0)
+            from .importer import IMPORT_LOG, LEGACY_IMPORT_LOG, ImportJournal, _recover_stages
+
+            log_path = self._journal_path(LOG, LEGACY_LOG)
+            self.import_log_path = self._journal_path(IMPORT_LOG, LEGACY_IMPORT_LOG)
+            self.archive = ARCHIVE
+            if (log_path.name == LEGACY_LOG or self.import_log_path.name == LEGACY_IMPORT_LOG
+                    or (self.root / LEGACY_ARCHIVE).exists()):
+                # Journal entries contain exact relative paths. Keep the legacy
+                # archive in place so interrupted operations and undo can replay.
+                self.archive = LEGACY_ARCHIVE
+            self._log = log_path.open("a+b", buffering=0)
             self._load_log()
             if self.pending_id:
                 self.recover_pending()
             self.rescan()  # One filesystem scan on open, after journal recovery.
-            if (self.root / "ayikla_import.jsonl").exists():
-                from .importer import ImportJournal, _recover_stages
+            if self.import_log_path.exists():
                 _recover_stages(ImportJournal(self))
             self.resume_position = self.resolve_resume()
         except Exception:
@@ -243,6 +256,14 @@ class ShootSession:
                 raise ConflictError(f"File/folder links cannot be processed: {relative}")
         return result
 
+    def _journal_path(self, name: str, legacy_name: str) -> Path:
+        current, legacy = self._path(name), self._path(legacy_name)
+        if legacy.exists():
+            if current.exists():
+                raise RecoveryError(f"Both journal files exist: {name} and {legacy_name}.")
+            return legacy
+        return current
+
     def _relative(self, path: Path) -> str:
         return path.relative_to(self.root).as_posix()
 
@@ -261,9 +282,9 @@ class ShootSession:
 
     def _acquire_lock(self) -> None:
         if sys.platform != "win32":
-            raise AyiklaError("This version requires Windows.")
+            raise ElekError("This version requires Windows.")
         import msvcrt
-        self._lock = (self.root / ".ayikla.lock").open("a+b")
+        self._lock = (self.root / SHOOT_LOCK).open("a+b")
         if self._lock.seek(0, os.SEEK_END) == 0:
             self._lock.write(b"\0")
             self._lock.flush()
@@ -271,7 +292,7 @@ class ShootSession:
         try:
             msvcrt.locking(self._lock.fileno(), msvcrt.LK_NBLCK, 1)
         except OSError as error:
-            raise ConflictError("This shoot is open in another Ayikla window.") from error
+            raise ConflictError("This shoot is open in another Elek window.") from error
 
     def _append(self, record: dict) -> None:
         assert self._log is not None
@@ -516,7 +537,7 @@ class ShootSession:
 
     def _ensure_ready(self) -> None:
         if self._log is None:
-            raise AyiklaError("The shoot is closed.")
+            raise ElekError("The shoot is closed.")
         if self.faulted:
             raise RecoveryError("Journal could not be written to disk. Resolve the disk problem and reopen the app.")
         if self.pending_id:
@@ -604,7 +625,7 @@ class ShootSession:
                 raise ConflictError(f"Source to copy was changed: {operation['src']}")
             if self._existing(stage) is not None:
                 # Preserve a partial copy left before a crash; never delete it.
-                saved = self._path(f"{ARCHIVE}/yarim/{uuid.uuid4().hex}/{stage.name}")
+                saved = self._path(f"{self.archive}/yarim/{uuid.uuid4().hex}/{stage.name}")
                 saved.parent.mkdir(parents=True, exist_ok=True)
                 move_no_replace(stage, saved)
             stage.parent.mkdir(parents=True, exist_ok=True)
@@ -664,7 +685,7 @@ class ShootSession:
                 raise ConflictError(f"Sidecar destination already exists: {operation['dst']}")
             content = base64.b64decode(operation["content"], validate=True)
             if self._existing(stage) is not None:
-                saved = self._path(f"{ARCHIVE}/yarim/{uuid.uuid4().hex}/{stage.name}")
+                saved = self._path(f"{self.archive}/yarim/{uuid.uuid4().hex}/{stage.name}")
                 saved.parent.mkdir(parents=True, exist_ok=True)
                 move_no_replace(stage, saved)
             stage.parent.mkdir(parents=True, exist_ok=True)
@@ -682,7 +703,7 @@ class ShootSession:
         relative = self._relative(target)
         token = hashlib.sha256(relative.encode()).hexdigest()[:16]
         return {"kind": "write", "dst": relative, "content": base64.b64encode(content).decode("ascii"),
-                "stage": f"{ARCHIVE}/islem/{transaction_id}/{token}.part"}
+                "stage": f"{self.archive}/islem/{transaction_id}/{token}.part"}
 
     def register_import(self, import_id: str, files: list[dict]) -> None:
         if not files or any(tx.get("import_id") == import_id for tx in self.transactions.values()):
@@ -752,7 +773,7 @@ class ShootSession:
             raise ConflictError(f"Cannot merge {source.name}: {error}") from error
         operations = []
         if original_path:
-            saved = self._path(f"{ARCHIVE}/xmp/{transaction_id}/{hashlib.sha256(self._relative(original_path).encode()).hexdigest()[:16]}/{original_path.name}")
+            saved = self._path(f"{self.archive}/xmp/{transaction_id}/{hashlib.sha256(self._relative(original_path).encode()).hexdigest()[:16]}/{original_path.name}")
             operations.append(self._move_op(original_path, saved, expected))
         operations.append(self._write_op(destination, merged, transaction_id))
         return operations
@@ -772,7 +793,7 @@ class ShootSession:
                 raise ConflictError("Picks JSON changed while reading it.")
             if previous == content:
                 return []
-            saved = self._path(f"{ARCHIVE}/picks/{transaction_id}/ayikla_picks.json")
+            saved = self._path(f"{self.archive}/picks/{transaction_id}/ayikla_picks.json")
             operations.append(self._move_op(existing, saved, expected))
         operations.append(self._write_op(target, content, transaction_id))
         for operation in operations:
@@ -859,7 +880,7 @@ class ShootSession:
             return False
         operations = [{"kind": "copy", "src": self._relative(path),
                        "dst": f"{EDIT}/{path.name}",
-                       "stage": f"{ARCHIVE}/islem/{transaction_id}/{path.name}.part",
+                       "stage": f"{self.archive}/islem/{transaction_id}/{path.name}.part",
                        "fingerprint": fingerprint(path)} for path in photo.files]
         operations.extend(self._xmp_ops(photo, self.root / EDIT, 3, transaction_id, copy=True))
         operations.extend(self._picks_ops(set(self.edits) | {photo.key}, transaction_id))
@@ -890,7 +911,7 @@ class ShootSession:
                 destination, expected = self._path(op["src"]), op["fingerprint"]
             else:
                 token = hashlib.sha256(op["dst"].encode()).hexdigest()[:16]
-                destination = self._path(f"{ARCHIVE}/geri_alinan/{transaction_id}/{token}/{source.name}")
+                destination = self._path(f"{self.archive}/geri_alinan/{transaction_id}/{token}/{source.name}")
                 expected = op["fingerprint"] if op["kind"] == "imported" else self.receipts[target_id][index]
             operations.append(self._move_op(source, destination, expected))
         return operations

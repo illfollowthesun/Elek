@@ -8,5 +8,5 @@ if (-not (Test-Path -LiteralPath $pythonPath)) {
     throw 'Python 3.12 ortamı yok. README içindeki geliştirme kurulumunu uygula.'
 }
 $env:PYTHONNOUSERSITE = '1'
-& $pythonPath -m ayikla @args
+& $pythonPath -m elek @args
 exit $LASTEXITCODE

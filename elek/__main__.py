@@ -10,10 +10,10 @@ from .ui import MainWindow
 def main() -> int:
     smoke_output = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] == "--smoke-test" else None
     app = QApplication(sys.argv)
-    app.setApplicationName("Ayikla")
-    app.setOrganizationName("Ayikla")
+    app.setApplicationName("Elek")
+    app.setOrganizationName("Elek")
     window = MainWindow()
-    if os.environ.get("AYIKLA_HEADLESS_WINDOWS") == "1":
+    if os.environ.get("ELEK_HEADLESS_WINDOWS") == "1":
         window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
     from .probe import install_probe
     install_probe(window)

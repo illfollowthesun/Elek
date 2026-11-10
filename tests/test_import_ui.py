@@ -5,8 +5,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from ayikla.preferences import Preferences
-from ayikla.ui import MainWindow
+from elek.preferences import Preferences
+from elek.ui import MainWindow
 
 
 def wait(app, predicate):

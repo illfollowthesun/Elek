@@ -1,7 +1,7 @@
 import threading
 
-from ayikla.core import move_no_replace
-from ayikla.file_access import file_guard
+from elek.core import move_no_replace
+from elek.file_access import file_guard
 
 
 def test_move_waits_for_in_process_reader_and_preserves_contents(tmp_path):

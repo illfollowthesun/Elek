@@ -6,8 +6,8 @@ from threading import Event
 import pytest
 from PIL import Image
 
-from ayikla import importer
-from ayikla.core import ShootSession, ConflictError, RecoveryError, ARCHIVE
+from elek import importer
+from elek.core import ShootSession, ConflictError, RecoveryError, ARCHIVE, LEGACY_ARCHIVE
 
 
 @pytest.fixture
@@ -159,10 +159,17 @@ def test_late_raw_partner_follows_previously_kept_jpeg(card):
         assert session.snapshot().kept[0].raw is None
 
 
-def test_torn_import_journal_preserves_fragment_and_reopens(card):
+@pytest.mark.parametrize("journal_name", [importer.IMPORT_LOG, importer.LEGACY_IMPORT_LOG])
+def test_torn_import_journal_preserves_fragment_and_reopens(card, journal_name):
     source, root = card
+    folder = root / importer.shoot_folder_name("torn")
+    folder.mkdir()
+    journal = folder / journal_name
+    journal.touch()
     result = importer.import_folder(source, root, "torn")
-    journal = result.folder / importer.IMPORT_LOG
+    if journal_name == importer.LEGACY_IMPORT_LOG:
+        assert (folder / LEGACY_ARCHIVE / "import").is_dir()
+        assert not (folder / importer.IMPORT_LOG).exists()
     with journal.open("ab") as stream:
         stream.write(b'{"v":1,"type":')
     before = journal.read_bytes()

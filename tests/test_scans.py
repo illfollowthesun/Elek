@@ -6,10 +6,10 @@ import pytest
 from PIL import Image
 from PySide6.QtCore import QSize
 
-from ayikla.core import ShootSession, pair_photos, ConflictError
-from ayikla.images import read_image
-from ayikla.metadata import read_metadata
-from ayikla.colors import analyze
+from elek.core import ShootSession, pair_photos, ConflictError
+from elek.images import read_image
+from elek.metadata import read_metadata
+from elek.colors import analyze
 
 
 def test_mixed_scans_and_pairs_roundtrip_after_restart(shoot, make_pair):

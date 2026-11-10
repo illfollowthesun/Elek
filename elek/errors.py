@@ -1,7 +1,7 @@
 """Actionable English messages for filesystem failures."""
 import errno
 
-from .core import AyiklaError, RecoveryError
+from .core import ElekError, RecoveryError
 
 
 def error_message(error: Exception) -> str:
@@ -18,6 +18,6 @@ def error_message(error: Exception) -> str:
         return "Folder access denied. Check write permission and close other apps using the file, then press Rescan folder."
     if isinstance(error, RecoveryError) and "journal" in str(error).casefold():
         return str(error) + " Preserve the journal unchanged and reopen the app. Report the problem if it continues."
-    if isinstance(error, AyiklaError):
+    if isinstance(error, ElekError):
         return str(error) + " Check the files and disk connection, then press Rescan folder."
     return str(error) + " Operation not completed. Check the disk connection and access permissions, then press Rescan folder."

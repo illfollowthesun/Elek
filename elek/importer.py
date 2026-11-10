@@ -10,11 +10,12 @@ from datetime import date
 from pathlib import Path
 from threading import Event
 
-from .core import (ARCHIVE, PREVIEW_EXTENSIONS, RAW_EXTENSIONS, ConflictError,
+from .core import (ARCHIVE, LEGACY_ARCHIVE, PREVIEW_EXTENSIONS, RAW_EXTENSIONS, ConflictError,
                    RecoveryError, ShootSession, fingerprint, ignored_file_reason,
                    is_link, move_no_replace, natural_key, same_file)
 
-IMPORT_LOG = "ayikla_import.jsonl"
+IMPORT_LOG = "elek_import.jsonl"
+LEGACY_IMPORT_LOG = "ayikla_import.jsonl"
 CHUNK = 1024 * 1024
 
 
@@ -45,7 +46,7 @@ def sha256_file(path: Path, cancel: Event | None = None) -> str:
 class ImportJournal:
     def __init__(self, session):
         self.session = session
-        self.path = session._path(IMPORT_LOG)
+        self.path = session.import_log_path
         try:
             data = self.path.read_bytes()
         except FileNotFoundError:
@@ -238,7 +239,7 @@ def _discard_stage(journal, begin):
         return
     expected = fingerprint(stage)
     # Only our exclusive .part staging file may be removed; never a photo path.
-    if not begin["stage"].startswith(f"{ARCHIVE}/import/") or stage.suffix != ".part":
+    if not begin["stage"].startswith((f"{ARCHIVE}/import/", f"{LEGACY_ARCHIVE}/import/")) or stage.suffix != ".part":
         raise RecoveryError("Invalid import staging path.")
     journal.append({"type": "discard", "id": begin["id"], "stage": begin["stage"], "fingerprint": expected})
     if not same_file(stage, expected):
@@ -274,7 +275,7 @@ def _recover_stages(journal):
 
 def _copy_one(session, journal, batch, source, expected, cancel, destination):
     identity = uuid.uuid4().hex
-    relative = f"{ARCHIVE}/import/{identity}/copy.part"
+    relative = f"{session.archive}/import/{identity}/copy.part"
     stage = session._path(relative)
     target_relative = session._relative(destination)
     begin = {"type": "begin", "id": identity, "batch": batch, "src": str(source),

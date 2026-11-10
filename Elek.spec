@@ -34,8 +34,8 @@ a.datas = [item for item in a.datas if '/translations/' not in item[0].replace('
 pyz = PYZ(a.pure)
 exe = EXE(
     pyz, a.scripts, [], exclude_binaries=True,
-    name='Ayikla', debug=False, bootloader_ignore_signals=False,
+    name='Elek', debug=False, bootloader_ignore_signals=False,
     strip=False, upx=False, console=False, disable_windowed_traceback=False,
-    icon='assets/ayikla.ico', version='assets/version_info.txt',
+    icon='assets/elek.ico', version='assets/version_info.txt',
 )
-collection = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='Ayikla')
+collection = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='Elek')

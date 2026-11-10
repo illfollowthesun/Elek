@@ -5,8 +5,8 @@ import pytest
 
 from PIL import Image, TiffImagePlugin
 
-from ayikla.metadata import CaptureInfo, burst_hints, read_metadata
-from ayikla.preferences import Preferences
+from elek.metadata import CaptureInfo, burst_hints, read_metadata
+from elek.preferences import LEGACY_SETTINGS, SETTINGS, Preferences
 
 
 def test_reads_all_exif_fields_without_decoding_pixels(tmp_path, monkeypatch):
@@ -109,6 +109,31 @@ def test_unreadable_preferences_do_not_block_startup_or_modify_settings(tmp_path
     assert preferences.read_error
     assert preferences.recent == [] and preferences.window == {}
     assert read_bytes(path) == original
+
+
+def test_legacy_preferences_read_and_append_in_place(tmp_path, monkeypatch):
+    monkeypatch.delenv("ELEK_STATE_DIR")
+    monkeypatch.setenv("AYIKLA_STATE_DIR", str(tmp_path))
+    legacy = tmp_path / LEGACY_SETTINGS
+    initial = b'{"v":1,"type":"arrow_keys","mode":"browse"}\n{"v":1,"type":"xmp","enabled":false}\n'
+    legacy.write_bytes(initial)
+
+    preferences = Preferences()
+    assert preferences.arrow_keys == "browse"
+    assert not preferences.write_xmp
+    preferences.set_xmp(True)
+    assert legacy.read_bytes().startswith(initial)
+    assert Preferences().write_xmp
+    assert not (tmp_path / SETTINGS).exists()
+
+
+def test_current_preferences_take_precedence_when_both_files_exist(tmp_path):
+    legacy = tmp_path / LEGACY_SETTINGS
+    original = b'{"v":1,"type":"xmp","enabled":false}\n'
+    legacy.write_bytes(original)
+    (tmp_path / SETTINGS).write_bytes(b'{"v":1,"type":"xmp","enabled":true}\n')
+    assert Preferences(tmp_path).write_xmp
+    assert legacy.read_bytes() == original
 
 
 def test_missing_preferences_are_normal_first_start(tmp_path):

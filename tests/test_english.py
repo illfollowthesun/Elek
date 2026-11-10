@@ -5,16 +5,17 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QApplication
 
-from ayikla.core import KEPT, LOG, RecoveryError, ShootSession, fingerprint
-from ayikla.errors import error_message
-from ayikla.metadata import CaptureInfo
-from ayikla.ui import MainWindow
+from elek.core import KEPT, LEGACY_LOG, LOG, RecoveryError, ShootSession, fingerprint
+from elek.errors import error_message
+from elek.metadata import CaptureInfo
+from elek.ui import MainWindow
 
 
 def test_english_start_help_and_errors():
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
     try:
+        assert window.windowTitle().startswith("Elek ")
         assert window.open_button.text() == "Open"
         assert window.retry_button.text() == "Rescan folder"
         assert "Keep" in window.keep_button.text()
@@ -53,9 +54,10 @@ def test_english_release_reopens_and_undoes_turkish_release_journal(shoot):
     for record in records:
         for operation in record.get("ops", []):
             operation["fingerprint"] = fingerprint(shoot / operation["dst"])
-    (shoot / LOG).write_text("".join(json.dumps(record) + "\n" for record in records), "utf-8")
+    (shoot / LEGACY_LOG).write_text("".join(json.dumps(record) + "\n" for record in records), "utf-8")
     with ShootSession(shoot) as session:
         assert len(session.snapshot().kept) == 1
         assert session.undo()
         assert session.snapshot().total == 1 and len(session.snapshot().pending) == 1
         assert all((shoot / name).read_bytes() == data for name, data in expected.items())
+    assert not (shoot / LOG).exists()

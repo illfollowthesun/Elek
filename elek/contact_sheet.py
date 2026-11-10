@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QMarginsF, QRect, QRectF, QSize, QSizeF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPageLayout, QPageSize, QPainter, QPdfWriter
 
-from .core import AyiklaError
+from .core import ElekError
 from .images import read_image
 from .metadata import read_metadata
 
@@ -31,7 +31,7 @@ PAGE_MM, MARGIN_MM, CONTENT_MM, MM_PER_PIXEL = (210, 297), 15, (180, 249), 0.1
 
 def layout(count):
     if count < 1:
-        raise AyiklaError("Pick at least one photo for editing before exporting a contact sheet.")
+        raise ElekError("Pick at least one photo for editing before exporting a contact sheet.")
     columns = min(count, 3 if count <= 9 else 4)
     width = 660 if columns == 1 else 1200 if columns == 2 else 1800
     margin, gap, header, card_height = 48, 24, HEADER, 390
@@ -39,7 +39,7 @@ def layout(count):
     rows = math.ceil(count / columns)
     height = header + rows * (card_height + gap) + 48
     if width * height > 80_000_000 or height > 65000:
-        raise AyiklaError("This shortlist is too large for one shareable JPEG. Export a smaller selection.")
+        raise ElekError("This shortlist is too large for one shareable JPEG. Export a smaller selection.")
     return SheetLayout(width, height, tuple(QRect(margin + (i % columns) * (cell + gap),
                                                   header + (i // columns) * (card_height + gap),
                                                   cell, card_height) for i in range(count)))
@@ -70,7 +70,7 @@ def render(photos, title, date_text):
     grid = layout(len(photos))
     sheet = QImage(grid.width, grid.height, QImage.Format.Format_RGB32)
     if sheet.isNull():
-        raise AyiklaError("Not enough memory for this contact sheet. Export fewer picks.")
+        raise ElekError("Not enough memory for this contact sheet. Export fewer picks.")
     sheet.fill(QColor(PAPER))
     painter = QPainter(sheet)
     painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
@@ -129,7 +129,7 @@ def encode(sheet, include_pdf=False, grid=None):
     buffer = QBuffer(data)
     buffer.open(QIODevice.OpenModeFlag.WriteOnly)
     if not sheet.save(buffer, "JPEG", 92):
-        raise AyiklaError("Could not encode the contact sheet JPEG.")
+        raise ElekError("Could not encode the contact sheet JPEG.")
     buffer.close()
     jpeg, pdf = bytes(data), None
     if include_pdf:
@@ -142,11 +142,11 @@ def encode(sheet, include_pdf=False, grid=None):
         writer.setResolution(254)  # 10 dots per mm: one sheet pixel = 0.1 mm
         writer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
         writer.setPageMargins(QMarginsF(MARGIN_MM, MARGIN_MM, MARGIN_MM, MARGIN_MM), QPageLayout.Unit.Millimeter)
-        writer.setTitle("Ayikla edit picks")
-        writer.setCreator("Ayikla")
+        writer.setTitle("Elek edit picks")
+        writer.setCreator("Elek")
         painter = QPainter(writer)
         if not painter.isActive():
-            raise AyiklaError("Could not create the contact sheet PDF.")
+            raise ElekError("Could not create the contact sheet PDF.")
         slices = pdf_pages(grid) if grid else [(0, sheet.height())]
         dots = writer.resolution() / 25.4 * MM_PER_PIXEL  # device dots per sheet pixel
         for index, (top, bottom) in enumerate(slices):

@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from ayikla import core
-from ayikla.core import (
-    ARCHIVE, EDIT, KEPT, LOG, REJECTED, AyiklaError, ConflictError,
+from elek import core
+from elek.core import (
+    ARCHIVE, EDIT, KEPT, LOG, REJECTED, ElekError, ConflictError,
     RecoveryError, ShootSession, pair_photos,
 )
 

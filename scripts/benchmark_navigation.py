@@ -17,7 +17,7 @@ def measure(label, source_root, output):
     os.environ["QT_SCALE_FACTOR"] = "1"
     run = ROOT / ".tmp" / "benchmark" / "runs" / f"nav-{label}-{uuid.uuid4().hex[:8]}"
     run.mkdir(parents=True)
-    os.environ["AYIKLA_STATE_DIR"] = str(run / "state")
+    os.environ["ELEK_STATE_DIR"] = str(run / "state")
     source = ROOT / ".tmp" / "benchmark" / "data"
     manifest = json.loads((source / "manifest.json").read_text("utf-8"))
     assert manifest["generated"] is True and manifest["dimensions"] == [6000, 4000]
@@ -28,8 +28,8 @@ def measure(label, source_root, output):
     from PySide6.QtGui import QFontDatabase
     from PySide6.QtTest import QTest
     from PySide6.QtWidgets import QApplication
-    from ayikla import __version__
-    from ayikla.ui import MainWindow
+    from elek import __version__
+    from elek.ui import MainWindow
     app = QApplication([])
     for name in ("segoeui.ttf", "segoeuib.ttf", "seguisym.ttf"):
         QFontDatabase.addApplicationFont(str(Path(os.environ["WINDIR"]) / "Fonts" / name))

@@ -126,10 +126,10 @@ def stats(samples: list[float]) -> dict:
 
 def measure(label: str) -> None:
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
-    os.environ["AYIKLA_STATE_DIR"] = str(BASE / "state" / label)
+    os.environ["ELEK_STATE_DIR"] = str(BASE / "state" / label)
     from PySide6.QtGui import QFontDatabase
     from PySide6.QtWidgets import QApplication
-    from ayikla.ui import MainWindow
+    from elek.ui import MainWindow
     app = QApplication([])
     for name in ("segoeui.ttf", "segoeuib.ttf", "seguisym.ttf"):
         QFontDatabase.addApplicationFont(str(Path(os.environ["WINDIR"]) / "Fonts" / name))
@@ -215,8 +215,8 @@ def startup(label: str, executable: Path) -> None:
     for _ in range(5):
         marker = BASE / f"startup-{uuid.uuid4().hex}.json"
         environment = os.environ.copy()
-        environment["AYIKLA_STARTUP_PROBE"] = str(marker)
-        environment["AYIKLA_STATE_DIR"] = str(BASE / "state" / "startup")
+        environment["ELEK_STARTUP_PROBE"] = str(marker)
+        environment["ELEK_STATE_DIR"] = str(BASE / "state" / "startup")
         environment["QT_QPA_PLATFORM"] = "offscreen"
         environment["TEMP"] = environment["TMP"] = str(ROOT / ".tmp")
         environment["PATH"] = str(Path(environment["WINDIR"]) / "System32")

@@ -5,9 +5,9 @@ from PIL import Image
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QImage
 
-from ayikla import core
-from ayikla.core import ConflictError, ShootSession
-from ayikla.images import ImageCache, read_image
+from elek import core
+from elek.core import ConflictError, ShootSession
+from elek.images import ImageCache, read_image
 
 
 def test_snapshot_and_transactions_never_rescan(shoot, make_pair, monkeypatch):
@@ -130,7 +130,7 @@ def test_full_cache_is_released_on_return_to_fit():
 
 def test_preload_requests_two_ahead_one_behind():
     from types import SimpleNamespace
-    from ayikla.ui import MainWindow
+    from elek.ui import MainWindow
     captured = []
     photos = tuple(SimpleNamespace(jpeg=Path(str(index))) for index in range(7))
     window = SimpleNamespace(current=photos[2], photos=photos, index=2,

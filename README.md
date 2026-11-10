@@ -1,31 +1,31 @@
-# Ayikla
+# Elek
 
 **Find your best frames. Build your shortlist.**
 
-A simple, keyboard-first Windows photo culling app for RAW+JPEG shoots. First choose what to keep, then pick what to edit in Lightroom.
+Elek (formerly Ayikla) is a keyboard-first Windows photo culling app for RAW+JPEG shoots. First choose what to keep, then pick what to edit in Lightroom.
 
 **Windows x64 · beta · MIT**
 
-[Download Windows ZIP](https://github.com/Firextream/Ayikla/releases/download/v1.6.0b1/Ayikla-1.6.0b1-Windows-x64.zip) · **Latest: [v1.6.0b1](https://github.com/Firextream/Ayikla/releases/tag/v1.6.0b1)**
+[Download the previous Ayikla beta](https://github.com/Firextream/Ayikla/releases/download/v1.6.0b1/Ayikla-1.6.0b1-Windows-x64.zip) · **Published beta: [v1.6.0b1](https://github.com/Firextream/Ayikla/releases/tag/v1.6.0b1)**
 
 [Release notes](docs/releases/v1.6.0b1.md) · [Share feedback](https://github.com/Firextream/Ayikla/issues/new?template=feedback.md) · [Report a bug](https://github.com/Firextream/Ayikla/issues/new?template=bug_report.md)
 
-![Ayikla round 1 with Keep and Reject controls](docs/polish-1.6/after/100/round1.png)
+![Elek round 1 with Keep and Reject controls](docs/polish-1.6/after/100/round1.png)
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/polish-1.6/after/100/start.png" alt="Ayikla start screen" width="280"><br><sub>Open a shoot</sub></td>
+    <td width="33%"><img src="docs/polish-1.6/after/100/start.png" alt="Elek start screen" width="280"><br><sub>Open a shoot</sub></td>
     <td width="33%"><img src="docs/polish-1.6/after/100/burst.png" alt="Burst comparison with a selected keeper" width="280"><br><sub>Compare a burst</sub></td>
     <td width="33%"><img src="docs/polish-1.6/after/100/contact.png" alt="Contact sheet export" width="280"><br><sub>Share your shortlist</sub></td>
   </tr>
 </table>
 
-*The photos in these screenshots are generated test images, not personal photographs.*
+*Screenshots are from the previous beta and use generated test images.*
 
 ## Get started
 
-1. Download the Windows ZIP above and extract **the entire archive**. GitHub's “Source code” archives are not the runnable app.
-2. Open `Ayikla/Ayikla.exe`. **No Python installation needed.** Keep `_internal` next to the executable.
+1. Build Elek on Windows with `build.ps1` ([development setup](docs/GELISTIRME.md)). The published ZIP above contains the previous Ayikla beta.
+2. Open `dist/Elek/Elek.exe`. Keep `_internal` next to the executable. The built app runs without Python installed.
 3. Choose **Open** and select the folder containing your JPEGs. Start with a separate copy of 20–50 photo pairs for your first beta test.
 
 The package is unsigned, so Windows may show a warning. If it will not open, report the exact message; do not disable your security software. The included `MasaustuKisayolu.ps1` script can create an optional desktop shortcut without overwriting an existing one.
@@ -39,11 +39,11 @@ The package is unsigned, so Windows may show a warning. If it will not open, rep
 
 **Reject · ←** in Fast culling moves the photo and matching RAW to `_red`; X / Delete also reject in either arrow-key mode. Z undoes the last decision, including after restarting the app. Decisions are saved automatically; there is no separate Save button. Import `02_edit` into Lightroom Classic yourself.
 
-Folder names stay the same as earlier Turkish builds so existing shoots and journals continue to work.
+Keep your existing shoot folders and journals together. Elek reopens them in place so decisions, resume position and undo history carry over.
 
 ## Keyboard
 
-On first launch Ayikla asks how the arrow keys should work; change it any time in **Settings → Arrow keys**.
+On first launch Elek asks how the arrow keys should work; change it any time in **Settings → Arrow keys**.
 
 | Arrow keys | Fast culling (default) | Browse first |
 |---|---|---|
@@ -85,11 +85,11 @@ capture times at most one second apart; suggestions never decide for you.
 
 ## Resume and progress
 
-Each shoot's `ayikla_log.jsonl` remembers the round, current filename and capture
+Each shoot's `elek_log.jsonl` remembers the round, current filename and capture
 time. Reopen the folder or a recent folder to resume, with a small notification.
 **Start from first** returns to the first photo of the current round without
 changing any decisions. The bookmark travels with the shoot folder. If the
-photo was moved or renamed, Ayikla chooses the nearest undecided capture time;
+photo was moved or renamed, Elek chooses the nearest undecided capture time;
 with no timestamps it uses natural filename order. In round 2 the fallback
 prefers kept photos not yet picked, then undecided round 1 photos if needed.
 
@@ -119,7 +119,7 @@ DCIM folder are offered first. Choose the card/source, an existing destination
 root and a shoot name; the dialog shows the folder it will create
 (`2026-10-29_club`) and, while copying, files, size and remaining time. Long paths
 show as `E:\…\DCIM\100CANON` with the full path in the tooltip. The last destination root is
-remembered. Ayikla scans nested source folders and copies supported JPEG, TIFF
+remembered. Elek scans nested source folders and copies supported JPEG, TIFF
 and RAW files into `<root>/YYYY-MM-DD_<name>`; card folders are flattened.
 Every new copy is checked by size and SHA-256 before publication. Source files
 are never changed. Identical copies are skipped, including photos already moved
@@ -128,7 +128,7 @@ error instead of overwriting. A later RAW partner follows its existing preview.
 
 Cancel keeps fully verified files and removes only incomplete private `.part`
 staging data. One Z archives the new files from that import batch; skipped files
-are untouched. Undo works after restarting. Keep `ayikla_import.jsonl` with the
+are untouched. Undo works after restarting. Keep the import journal (`elek_import.jsonl` for new shoots) with the
 shoot alongside its main journal and archive. An import cannot target a folder
 inside the source/card. Folder links and hidden/helper files are not imported.
 
@@ -151,7 +151,7 @@ cropping; unavailable previews are labeled. Very large sheets are limited to
 star and a Pick flag (`xmpDM:pick=1`); edit copies in `02_edit` get three stars;
 Reject writes `xmp:Rating=-1` and `xmpDM:pick=-1`. The sidecar uses the RAW stem,
 or the JPEG/TIFF stem when there is no RAW. Image files are never edited.
-Existing XMP is archived in `.ayikla_saklanan` before replacement. Other fields,
+Existing XMP is archived in the shoot's recovery folder before replacement. Other fields,
 including Camera Raw settings, color labels, comments and formatting, survive.
 Undo restores the exact prior XMP bytes, even after restarting or disabling XMP.
 Malformed or unsupported XMP blocks the decision with an error instead of losing metadata.
@@ -160,7 +160,7 @@ Import the edit folder manually, or use Lightroom's **Metadata → Read Metadata
 from Files** for already imported photos. Lightroom Classic 13.2 introduced XMP
 flag support ([Adobe documentation](https://helpx.adobe.com/lightroom-classic/help/flag-label-rate-photos.html)).
 JPEG/TIFF sidecar handling can vary between editors; test the handoff in your
-Lightroom version. Ayikla never embeds metadata into JPEG, TIFF or DNG files.
+Lightroom version. Elek never embeds metadata into JPEG, TIFF or DNG files.
 
 ## Film scans and writing-app handoff
 
@@ -200,7 +200,7 @@ These are approximate preview color matches, not assessments of composition or p
 | Pentax / Samsung | PEF, SRW |
 | DNG cameras / phones | DNG |
 
-A matching **JPG/JPEG with the same filename stem** is required for RAW pairing. RAW files are moved/copied as opaque files; they are not decoded, and support is not a claim that every camera model has been field-tested. Standalone JPEG/TIFF scans also work. RAW-only, HEIC and differently named JPEG/RAW pairs are not supported. If multiple RAW formats share one preview stem, Ayikla reports a conflict rather than guessing. Existing shoot folders and journals remain readable; shoots using new 1.3 operations require 1.3 or later.
+A matching **JPG/JPEG with the same filename stem** is required for RAW pairing. RAW files are moved/copied as opaque files; they are not decoded, and support is not a claim that every camera model has been field-tested. Standalone JPEG/TIFF scans also work. RAW-only, HEIC and differently named JPEG/RAW pairs are not supported. If multiple RAW formats share one preview stem, Elek reports a conflict rather than guessing. Existing shoot folders and journals remain readable; shoots using new 1.3 operations require 1.3 or later.
 
 ## Inspect your photos and reach your files
 
@@ -234,14 +234,14 @@ Normal JPEG previews and thumbnails use scaled decoding; full-resolution output 
 ## File safety
 
 - No photo deletion and no overwriting existing destinations. `_red` is never emptied by the app.
-- Removed edit copies are moved to `.ayikla_saklanan`. Keep that folder and `ayikla_log.jsonl` for recovery and undo.
+- Keep the archive and journals for recovery and undo. New shoots use `.elek_saklanan` and `elek_log.jsonl`. Elek also reads `.ayikla_saklanan`, `ayikla_log.jsonl` and `ayikla_import.jsonl` in place.
 - File operations are journaled before they run. On reopening, interrupted operations are recovered when possible. **Rescan folder** retries recovery and re-reads the folder after external changes.
 - macOS `._*`, `Thumbs.db`, `desktop.ini`, `.DS_Store` and Windows hidden/system files are ignored. They are not counted, displayed, moved or copied.
 - A corrupt JPEG can still be kept or rejected. JPEGs that failed to open during the current session appear in the round summary.
 
 Keep an independent backup of your original shoot. The app moves files in the folder you select. It scans immediate JPG/JPEG files only, pairs supported RAW files by case-insensitive filename stem, and does not recurse into other folders.
 
-Portable preferences are stored in `ayikla_settings.jsonl` beside the executable. If that file cannot be read, the app starts with defaults and displays a notice. The shareable release ZIP does not include personal settings or shoot journals.
+Elek stores portable preferences in `elek_settings.jsonl` beside the executable. When upgrading an extracted copy, keep or copy `ayikla_settings.jsonl` beside `Elek.exe`. Elek uses the old file when the new one is absent. If the active file cannot be read, Elek starts with defaults and displays a notice. Release ZIPs exclude personal settings and shoot journals.
 
 ## Help shape the beta
 
@@ -253,4 +253,4 @@ Include the version shown in H help, Windows version, display scaling, camera an
 
 [Five-minute beta guide](BETA.md) · [Validation and benchmark report (Turkish)](RAPOR.md) · [Run from source and build](docs/GELISTIRME.md)
 
-Python 3.12 + PySide6; Pillow reads EXIF headers only. Third-party license notices are included in [licenses](licenses/NOTICE.txt) and the app package. Ayikla's own source is released under the [MIT License](LICENSE).
+Python 3.12 + PySide6; Pillow reads EXIF headers only. Third-party license notices are included in [licenses](licenses/NOTICE.txt) and the app package. Elek's own source is released under the [MIT License](LICENSE).

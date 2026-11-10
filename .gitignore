@@ -8,3 +8,4 @@ dist/
 *.pyc
 *.egg-info/
 ayikla_settings.jsonl
+elek_settings.jsonl

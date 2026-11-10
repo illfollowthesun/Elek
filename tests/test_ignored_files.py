@@ -7,7 +7,7 @@ import stat
 import pytest
 from PIL import Image
 
-from ayikla.core import EDIT, KEPT, LOG, REJECTED, ConflictError, ShootSession
+from elek.core import EDIT, KEPT, LOG, REJECTED, ConflictError, ShootSession
 
 
 def set_attributes(path, attributes):

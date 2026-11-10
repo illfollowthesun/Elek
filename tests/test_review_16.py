@@ -11,9 +11,9 @@ from PySide6.QtGui import QFontDatabase, QMouseEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from ayikla.core import KEPT, REJECTED
-from ayikla.preferences import Preferences
-from ayikla.ui import MainWindow
+from elek.core import KEPT, REJECTED
+from elek.preferences import Preferences
+from elek.ui import MainWindow
 from scripts.polish_checks import contrast, row_span
 
 
@@ -140,7 +140,7 @@ def test_undo_previous_next_are_real_buttons_in_the_decision_row(app, window, sh
 
 def test_first_launch_asks_for_the_arrow_keys_and_remembers_the_choice(app, monkeypatch, tmp_path):
     state = tmp_path / "first-launch"
-    monkeypatch.setenv("AYIKLA_STATE_DIR", str(state))
+    monkeypatch.setenv("ELEK_STATE_DIR", str(state))
     window = make_window(app, monkeypatch)
     try:
         assert window.pages.currentWidget() is window.arrow_page
@@ -163,7 +163,7 @@ def test_first_launch_asks_for_the_arrow_keys_and_remembers_the_choice(app, monk
 
 
 def test_enter_on_the_chooser_takes_fast_culling(app, monkeypatch, tmp_path):
-    monkeypatch.setenv("AYIKLA_STATE_DIR", str(tmp_path / "empty"))
+    monkeypatch.setenv("ELEK_STATE_DIR", str(tmp_path / "empty"))
     window = make_window(app, monkeypatch)
     try:
         QTest.keyClick(window, Qt.Key.Key_Return)
@@ -305,7 +305,7 @@ def test_round_two_says_picked_once_and_picks_toast_only_on_change(app, window, 
 
 
 def test_pdf_checkbox_sits_centred_without_a_block(app, window, shoot):
-    from ayikla.ui import STYLE
+    from elek.ui import STYLE
     assert "QFrame#summaryCard QCheckBox { background: transparent; }" in STYLE
     photos(shoot, 1)
     open_ready(app, window, shoot)
@@ -322,8 +322,8 @@ def test_pdf_checkbox_sits_centred_without_a_block(app, window, shoot):
 # ── D import from card ────────────────────────────────────────────────────────
 
 def test_import_paths_are_shortened_from_the_middle_with_the_full_path_in_the_tooltip(app, window, tmp_path, monkeypatch):
-    from ayikla import importer
-    from ayikla.import_dialog import short_path
+    from elek import importer
+    from elek.import_dialog import short_path
     assert short_path(r"E:\Card reader\PHOTO-CLUB-SD\DCIM\100CANON") == r"E:\…\DCIM\100CANON"
     assert short_path(r"E:\DCIM\100CANON") == r"E:\DCIM\100CANON"
     monkeypatch.setattr(importer, "card_folders", lambda: [])
@@ -341,7 +341,7 @@ def test_import_paths_are_shortened_from_the_middle_with_the_full_path_in_the_to
 
 def test_import_shows_the_folder_it_will_create_and_size_progress(app, window, monkeypatch):
     from datetime import date
-    from ayikla import importer
+    from elek import importer
     monkeypatch.setattr(importer, "card_folders", lambda: [])
     window.choose_import()
     dialog = window.import_dialog
@@ -357,7 +357,7 @@ def test_import_shows_the_folder_it_will_create_and_size_progress(app, window, m
 
 
 def test_removable_cards_with_dcim_are_offered_first(app, window, tmp_path, monkeypatch):
-    from ayikla import importer
+    from elek import importer
     card = tmp_path / "card" / "DCIM"
     card.mkdir(parents=True)
     monkeypatch.setattr(importer, "card_folders", lambda: [card])
@@ -370,7 +370,7 @@ def test_removable_cards_with_dcim_are_offered_first(app, window, tmp_path, monk
 
 
 def test_import_reports_bytes_alongside_the_file_count(tmp_path):
-    from ayikla.importer import import_folder
+    from elek.importer import import_folder
     source, root = tmp_path / "card", tmp_path / "shoots"
     source.mkdir()
     root.mkdir()

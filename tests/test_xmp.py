@@ -2,10 +2,10 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from ayikla import core
-from ayikla.core import ShootSession, ConflictError
-from ayikla.preferences import Preferences
-from ayikla.xmp import merge, XMP, DM
+from elek import core
+from elek.core import ShootSession, ConflictError
+from elek.preferences import Preferences
+from elek.xmp import merge, XMP, DM
 
 PACKET = b'''<?xpacket begin=""?><x:xmpmeta xmlns:x="adobe:ns:meta/">
  <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
@@ -42,14 +42,17 @@ def test_missing_fields_aliases_and_element_properties(packet):
     assert property_value(result, DM, "pick") == "-1"
 
 
-def test_xmp_backup_edit_copy_and_exact_undo_after_restart(shoot, make_pair):
+@pytest.mark.parametrize("archive", [core.ARCHIVE, core.LEGACY_ARCHIVE])
+def test_xmp_backup_edit_copy_and_exact_undo_after_restart(shoot, make_pair, archive):
+    if archive == core.LEGACY_ARCHIVE:
+        (shoot / core.LEGACY_LOG).touch()
     make_pair(shoot)
     original = shoot / "IMG_1234.xmp"
     original.write_bytes(PACKET)
     with ShootSession(shoot, write_xmp=True) as session:
         session.decide(session.snapshot().pending[0], True)
         assert not original.exists()
-        assert any(p.read_bytes() == PACKET for p in (shoot / core.ARCHIVE).rglob("*.xmp"))
+        assert any(p.read_bytes() == PACKET for p in (shoot / archive).rglob("*.xmp"))
         kept = session.snapshot().kept[0]
         assert property_value(kept.raw.with_suffix(".xmp").read_bytes(), XMP, "Rating") == "1"
         session.toggle_edit(kept)

@@ -1,12 +1,12 @@
-# Ayikla 1.6.0b1 · Photo club beta
+# Elek 1.6.0b1 · Photo club beta
 
 Cull JPG/JPEG + RAW shoots or standalone JPEG/TIFF scans in two rounds: choose what to keep, then what to edit in Lightroom. Windows x64. No Python installation required.
 
 ## Start
 
-1. Extract the whole ZIP into a writable folder. Keep `Ayikla.exe` and `_internal` together; do not run from inside the ZIP.
+1. Extract the whole ZIP into a writable folder. Keep `Elek.exe` and `_internal` together; do not run from inside the ZIP.
 2. For your first test, use a **separate copy of 20–50 photo pairs** and keep an independent backup of your original shoot. The app moves files in the selected folder.
-3. Open `Ayikla.exe` → **Open**. Select the folder directly containing the JPEGs; nested folders are not scanned.
+3. Open `Elek.exe` → **Open**. Select the folder directly containing the JPEGs; nested folders are not scanned.
 
 This package is unsigned. If Windows prevents it from opening, report the warning text and version. Do not disable your security software.
 
@@ -32,7 +32,7 @@ This package is unsigned. If Windows prevents it from opening, report the warnin
 
 Decisions are saved automatically. **Folders** opens your kept, rejected and edit files. Import `02_edit` into Lightroom yourself. Folder names are unchanged from the Turkish release for compatibility.
 
-Keep `_red`, `.ayikla_saklanan` and `ayikla_log.jsonl`. The app does not delete photos or overwrite existing destinations. Press **Rescan folder** after external changes. macOS `._` helper files are ignored. Corrupt JPEGs can still be kept/rejected; encountered decoding failures are listed in the round summary.
+Keep `_red` and your recovery files. New shoots use `.elek_saklanan` and `elek_log.jsonl`. Elek uses existing Ayikla archives and journals in place. The app does not delete photos or overwrite existing destinations. Press **Rescan folder** after external changes. macOS `._` helper files are ignored. Corrupt JPEGs can still be kept/rejected; encountered decoding failures are listed in the round summary.
 
 ## New in 1.6
 
@@ -83,7 +83,7 @@ See `docs/polish-1.5/README.md` and `docs/benchmark/navigation-1.5.md`.
   by size and SHA-256; identical copies are skipped and collisions never overwrite.
   Cancel removes partial staging data and keeps verified files. Z archives the
   batch's new copies, including after restarting. The source/card stays untouched.
-  Keep `ayikla_import.jsonl`; it contains local source paths, so do not publish it.
+  Keep the import journal (`elek_import.jsonl` for new shoots); it contains local source paths, so do not publish it.
 - **Contact sheet:** round 2 summary → Export contact sheet, or Ctrl+Shift+E.
   Check Also save PDF if needed. Edit picks appear in a JPEG grid with filename
   and key EXIF. Exports go into `02_edit/contact_sheet_<date>.jpg` / `.pdf`, with
@@ -124,7 +124,7 @@ Open a feedback or bug report at **https://github.com/Firextream/Ayikla/issues**
 - What did you do? What did you expect? What happened? Can you reproduce it?
 - Was Keep vs Edit clear? Which step felt slow or confusing?
 
-Do not attach private photos, `ayikla_settings.jsonl` or complete decision journals. Hide personal names/paths in screenshots. Start with the error text; a small generated sample can be requested if needed.
+Do not attach private photos, portable settings or complete decision journals. Hide personal names/paths in screenshots. Start with the error text; a small generated sample can be requested if needed.
 
 ## Beta limits
 

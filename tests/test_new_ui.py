@@ -9,9 +9,9 @@ from PySide6.QtGui import QColor, QMouseEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from ayikla.core import EDIT, KEPT, REJECTED
-from ayikla.errors import error_message
-from ayikla.ui import MainWindow, STYLE
+from elek.core import EDIT, KEPT, REJECTED
+from elek.errors import error_message
+from elek.ui import MainWindow, STYLE
 
 
 @pytest.fixture(scope="module")
@@ -167,7 +167,7 @@ def test_end_screen_counts_round_two_explorer_and_final_toast(app, window, shoot
     assert "1 kept" in window.end_counts.text()
     assert window.toast.text() == "Kept" and window.toast.isVisible()
     urls = []
-    monkeypatch.setattr("ayikla.ui.QDesktopServices.openUrl", lambda url: urls.append(url.toLocalFile()) or True)
+    monkeypatch.setattr("elek.ui.QDesktopServices.openUrl", lambda url: urls.append(url.toLocalFile()) or True)
     window.explorer_button.click()
     assert [Path(path) for path in urls] == [shoot / EDIT] and (shoot / EDIT).is_dir()
     window.round2_button.click()

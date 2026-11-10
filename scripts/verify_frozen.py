@@ -10,17 +10,17 @@ import uuid
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-executable = root / "dist" / "Ayikla" / "Ayikla.exe"
+executable = root / "dist" / "Elek" / "Elek.exe"
 output = root / ".tmp" / "frozen-verification" / uuid.uuid4().hex[:12]
 output.mkdir(parents=True)
 environment = os.environ.copy()
 backend = "windows" if "--windows" in sys.argv else "offscreen"
 environment["QT_QPA_PLATFORM"] = backend
 if backend == "windows":
-    environment["AYIKLA_HEADLESS_WINDOWS"] = "1"
+    environment["ELEK_HEADLESS_WINDOWS"] = "1"
 environment["TEMP"] = environment["TMP"] = str(root / ".tmp")
 environment["PATH"] = str(Path(environment["WINDIR"]) / "System32")
-environment["AYIKLA_STATE_DIR"] = str(output / "state")
+environment["ELEK_STATE_DIR"] = str(output / "state")
 environment.pop("PYTHONHOME", None)
 environment.pop("PYTHONPATH", None)
 process = subprocess.run(

@@ -9,8 +9,8 @@ from PySide6.QtGui import QFontDatabase, QFontMetrics, QFont, QImage
 from PySide6.QtPdf import QPdfDocument
 from PySide6.QtWidgets import QApplication
 
-from ayikla.contact_sheet import encode, layout, render
-from ayikla.core import ShootSession, EDIT, ARCHIVE, AyiklaError
+from elek.contact_sheet import encode, layout, render
+from elek.core import ShootSession, EDIT, ARCHIVE, ElekError
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -78,9 +78,9 @@ def test_contact_sheet_jpeg_pdf_render_and_undo_after_restart(shoot, tmp_path):
 
 def test_empty_shortlist_and_excessive_sheet_have_clear_errors(shoot):
     with ShootSession(shoot) as session:
-        with pytest.raises(AyiklaError, match="at least one"):
+        with pytest.raises(ElekError, match="at least one"):
             session.export_contact_sheet()
-    with pytest.raises(AyiklaError, match="too large"):
+    with pytest.raises(ElekError, match="too large"):
         layout(10000)
 
 
@@ -96,9 +96,9 @@ def test_corrupt_preview_still_exports_named_placeholder(shoot):
 # ── 1.6 review ────────────────────────────────────────────────────────────────
 
 def test_plural_and_metadata_lines():
-    from ayikla.contact_sheet import frames, metadata_lines
+    from elek.contact_sheet import frames, metadata_lines
     from datetime import datetime
-    from ayikla.metadata import CaptureInfo
+    from elek.metadata import CaptureInfo
     assert (frames(1), frames(3)) == ("1 frame", "3 frames")
     assert metadata_lines(CaptureInfo("SCAN.tif")) == []  # a scan: just the file name
     partial = CaptureInfo("IMG.JPG", taken=datetime(2026, 10, 29, 12, 0), iso="400")
@@ -109,7 +109,7 @@ def test_plural_and_metadata_lines():
 def test_thumbnail_preserves_aspect_ratio_with_paper_in_unused_space(tmp_path, size):
     from types import SimpleNamespace
     from PySide6.QtCore import Qt
-    from ayikla.contact_sheet import PAPER
+    from elek.contact_sheet import PAPER
 
     path = tmp_path / "photo.png"
     Image.new("RGB", size, "red").save(path)
@@ -150,7 +150,7 @@ def test_title_is_the_shoot_name_and_its_date(tmp_path):
 
 
 def test_pdf_is_a4_with_margins_and_breaks_between_rows(shoot):
-    from ayikla.contact_sheet import pdf_pages
+    from elek.contact_sheet import pdf_pages
     grid = layout(40)  # 10 rows of 4
     pages = pdf_pages(grid)
     assert len(pages) > 1 and pages[0][0] == 0

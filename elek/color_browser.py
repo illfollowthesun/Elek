@@ -54,7 +54,7 @@ class ColorBrowser(QDialog):
 
     def __init__(self, photos, reference, cached, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Color ideas · Ayikla")
+        self.setWindowTitle("Color ideas · Elek")
         self.setWindowModality(Qt.WindowModality.WindowModal)
         self.resize(900, 650)
         self.photos = {photo.key: photo for photo in photos}

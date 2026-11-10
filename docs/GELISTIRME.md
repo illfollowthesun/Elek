@@ -15,7 +15,7 @@ py -3.12 -m venv .venv
 
 Tests use generated files, never real photos. Use a new `--basetemp` directory for each run. Keep project temporary files under `.tmp`.
 
-The build uses `.venv`, or the project-local `.tools/python312/tools/python.exe` fallback. It stages the new package and preserves the previous bundle in `.tmp/replaced-builds`. Local portable settings are copied into the new `dist/Ayikla` folder.
+The build uses `.venv`, or the project-local `.tools/python312/tools/python.exe` fallback. It stages the new package and preserves the previous bundle in `.tmp/replaced-builds`. Local portable settings are copied into `dist/Elek`. The first build also checks `dist/Ayikla` for the legacy settings file and copies it without modifying the old bundle.
 
 `package_release.py` creates the shareable ZIP: executable, runtime/licenses, shortcut script and English quick guide. Personal settings and shoot journals are excluded. Existing ZIPs are never overwritten. Update the app, project and Windows version fields together. `dist` and developer tools are ignored by git; executables are distributed via GitHub Releases.
 

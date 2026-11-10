@@ -5,9 +5,9 @@ from PySide6.QtGui import QColor, QImage, QColorSpace
 from PySide6.QtWidgets import QApplication
 from PySide6.QtTest import QTest
 
-from ayikla.colors import TONES, analyze, describe, rank, similarity
-from ayikla.color_browser import ColorBrowser, AnalysisTask
-from ayikla.core import Photo
+from elek.colors import TONES, analyze, describe, rank, similarity
+from elek.color_browser import ColorBrowser, AnalysisTask
+from elek.core import Photo
 
 
 def solid(color):
@@ -41,8 +41,8 @@ def test_percentage_similar_palette_and_threshold():
 
 
 def test_decode_scaled_corrupt_and_color_space(shoot, monkeypatch):
-    import ayikla.colors as colors
-    from ayikla.images import read_image
+    import elek.colors as colors
+    from elek.images import read_image
     path = shoot / 'color.JPG'
     image = solid('red').scaled(6000, 4000)
     assert image.save(str(path))
@@ -103,8 +103,8 @@ def test_browser_filter_jump_cache_cancel_and_no_writes(shoot):
 
 
 def test_analysis_reuses_only_unchanged_signatures(shoot, monkeypatch):
-    import ayikla.color_browser as browser
-    from ayikla.images import ImageCache
+    import elek.color_browser as browser
+    from elek.images import ImageCache
     path = shoot / 'same.JPG'
     solid('red').save(str(path))
     photo = Photo('same', path, None, 'kept')
@@ -121,8 +121,8 @@ def test_analysis_reuses_only_unchanged_signatures(shoot, monkeypatch):
 
 def test_edit_browser_keyboard_jump_and_error_summary(shoot):
     from PySide6.QtCore import Qt
-    from ayikla.ui import MainWindow
-    from ayikla.core import ShootSession, LOG, EDIT
+    from elek.ui import MainWindow
+    from elek.core import ShootSession, LOG, EDIT
     for name in ('first', 'second'):
         solid('red').save(str(shoot / (name + '.JPG')))
         (shoot / (name + '.ARW')).write_bytes(b'generated RAW')

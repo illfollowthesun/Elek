@@ -6,7 +6,7 @@ from pathlib import Path
 
 if __name__ == "__main__":
     try:
-        from ayikla.__main__ import main
+        from elek.__main__ import main
         exit_code = main()
     except Exception:
         if len(sys.argv) == 3 and sys.argv[1] == "--smoke-test":

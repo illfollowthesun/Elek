@@ -4,9 +4,9 @@ import re
 import pytest
 from PIL import Image
 
-from ayikla.core import ShootSession, EDIT
-from ayikla.colors import analyze
-from ayikla.images import ImageCache
+from elek.core import ShootSession, EDIT
+from elek.colors import analyze
+from elek.images import ImageCache
 from PySide6.QtCore import QSize
 
 
@@ -32,7 +32,7 @@ def test_picks_schema_and_palette_cache_reuse(shoot, monkeypatch):
         cached[ImageCache.key(session.snapshot().kept[0].jpeg, QSize(128, 128))] = palette
         def no_reanalysis(_path):
             raise AssertionError("Color ideas palette should be reused")
-        monkeypatch.setattr("ayikla.picks.analyze", no_reanalysis)
+        monkeypatch.setattr("elek.picks.analyze", no_reanalysis)
         session.toggle_edit(session.snapshot().kept[0])
         doc = payload(shoot)
         assert set(doc) == {"schema_version", "picks"} and doc["schema_version"] == 1

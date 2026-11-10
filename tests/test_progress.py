@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from ayikla.progress import DecisionPace
+from elek.progress import DecisionPace
 
 
 def snapshot(pending=10, kept=0, rejected=0):

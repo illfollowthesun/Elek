@@ -27,13 +27,13 @@ def capture(output, scale, check=False):
     os.environ["QT_QPA_PLATFORM"] = "windows"
     fixture = ROOT / ".tmp" / f"polish-{uuid.uuid4().hex[:12]}"
     fixture.mkdir(parents=True)
-    os.environ["AYIKLA_STATE_DIR"] = str(fixture / "state")
+    os.environ["ELEK_STATE_DIR"] = str(fixture / "state")
     from PIL import Image, TiffImagePlugin
     from PySide6.QtCore import QPointF, Qt
     from PySide6.QtGui import QColor, QFontDatabase, QImage, QLinearGradient, QPainter, QPolygonF
     from PySide6.QtWidgets import QApplication
-    from ayikla.ui import MainWindow
-    from ayikla import __version__
+    from elek.ui import MainWindow
+    from elek import __version__
 
     app = QApplication.instance() or QApplication([])
     for name in ("segoeui.ttf", "segoeuib.ttf", "seguisym.ttf"):

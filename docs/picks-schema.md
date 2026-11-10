@@ -1,8 +1,8 @@
 # Edit-pick handoff · schema 1
 
-Ayikla writes UTF-8 JSON to `02_edit/ayikla_picks.json` when edit picks change
+Elek writes UTF-8 JSON to `02_edit/ayikla_picks.json` when edit picks change
 and refreshes it at the round 2 summary. Yazı or another image adder can read it
-without any connection to Ayikla. Ayikla has no dependency on Yazı.
+without importing the Elek package. Elek has no dependency on Yazı.
 
 ```json
 {
@@ -42,12 +42,13 @@ without any connection to Ayikla. Ayikla has no dependency on Yazı.
   ideas' cached descriptor when available; otherwise computes the same local
   descriptor. An unreadable image has an empty palette and remains a pick.
 - `caption`: empty string reserved for the consumer. Store written captions in
-  the consumer's own data; Ayikla regenerates this handoff with empty captions.
+  the consumer's own data; Elek regenerates this handoff with empty captions.
 
 All fields above are emitted for every pick. Readers should ignore unknown
 fields in schema 1. TIFF/JPEG pixels and embedded metadata are never changed.
-JSON replacements first archive the previous file in `.ayikla_saklanan` and are
-journaled with the selection. Undo restores the previous handoff, including
+The filename stays compatible with existing consumers. JSON replacements first
+archive the previous file in the shoot's recovery folder and are journaled
+with the selection. Undo restores the previous handoff, including
 after restarting. Do not remove the journal or archive. Readers should retry
 briefly if the file is absent during archive-and-publish or a recovered operation.
 

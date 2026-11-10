@@ -5,8 +5,8 @@ from datetime import datetime
 from PIL import Image
 from PySide6.QtWidgets import QApplication
 
-from ayikla.core import ShootSession, KEPT, LOG
-from ayikla.ui import MainWindow
+from elek.core import ShootSession, KEPT, LOG
+from elek.ui import MainWindow
 
 
 def photo(folder, name, second):
