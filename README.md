@@ -6,26 +6,26 @@ Elek (formerly Ayikla) is a keyboard-first Windows photo culling app for RAW+JPE
 
 **Windows x64 · beta · MIT**
 
-[Download the previous Ayikla beta](https://github.com/Firextream/Ayikla/releases/download/v1.6.0b1/Ayikla-1.6.0b1-Windows-x64.zip) · **Published beta: [v1.6.0b1](https://github.com/Firextream/Ayikla/releases/tag/v1.6.0b1)**
+[Download Elek for Windows](https://github.com/illfollowthesun/Elek/releases/download/v1.6.1b1/Elek-1.6.1b1-Windows-x64.zip) · **Published beta: [v1.6.1b1](https://github.com/illfollowthesun/Elek/releases/tag/v1.6.1b1)**
 
-[Release notes](docs/releases/v1.6.0b1.md) · [Share feedback](https://github.com/Firextream/Ayikla/issues/new?template=feedback.md) · [Report a bug](https://github.com/Firextream/Ayikla/issues/new?template=bug_report.md)
+[Release notes](docs/releases/v1.6.1b1.md) · [Share feedback](https://github.com/illfollowthesun/Elek/issues/new?template=feedback.md) · [Report a bug](https://github.com/illfollowthesun/Elek/issues/new?template=bug_report.md)
 
-![Elek round 1 with Keep and Reject controls](docs/polish-1.6/after/100/round1.png)
+![Elek round 1 with Keep and Reject controls](docs/elek-1.6.1/round1.png)
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/polish-1.6/after/100/start.png" alt="Elek start screen" width="280"><br><sub>Open a shoot</sub></td>
-    <td width="33%"><img src="docs/polish-1.6/after/100/burst.png" alt="Burst comparison with a selected keeper" width="280"><br><sub>Compare a burst</sub></td>
-    <td width="33%"><img src="docs/polish-1.6/after/100/contact.png" alt="Contact sheet export" width="280"><br><sub>Share your shortlist</sub></td>
+    <td width="33%"><img src="docs/elek-1.6.1/start.png" alt="Elek start screen" width="280"><br><sub>Open a shoot</sub></td>
+    <td width="33%"><img src="docs/elek-1.6.1/burst.png" alt="Burst comparison with a selected keeper" width="280"><br><sub>Compare a burst</sub></td>
+    <td width="33%"><img src="docs/elek-1.6.1/contact.png" alt="Contact sheet export" width="280"><br><sub>Share your shortlist</sub></td>
   </tr>
 </table>
 
-*Screenshots are from the previous beta and use generated test images.*
+*Screenshots show Elek with generated test images.*
 
 ## Get started
 
-1. Build Elek on Windows with `build.ps1` ([development setup](docs/GELISTIRME.md)). The published ZIP above contains the previous Ayikla beta.
-2. Open `dist/Elek/Elek.exe`. Keep `_internal` next to the executable. The built app runs without Python installed.
+1. Download the Windows ZIP above and extract the entire archive. GitHub's source archives are not the runnable app.
+2. Open `Elek/Elek.exe`. Keep `_internal` next to the executable. The app runs without Python installed.
 3. Choose **Open** and select the folder containing your JPEGs. Start with a separate copy of 20–50 photo pairs for your first beta test.
 
 The package is unsigned, so Windows may show a warning. If it will not open, report the exact message; do not disable your security software. The included `MasaustuKisayolu.ps1` script can create an optional desktop shortcut without overwriting an existing one.
@@ -245,11 +245,11 @@ Elek stores portable preferences in `elek_settings.jsonl` beside the executable.
 
 ## Help shape the beta
 
-We especially want feedback on the **Keep vs Edit distinction**, navigation speed, focus checking and folder access. [Share your experience](https://github.com/Firextream/Ayikla/issues/new?template=feedback.md) or [report a reproducible bug](https://github.com/Firextream/Ayikla/issues/new?template=bug_report.md). A GitHub account is required. Reports in English or Turkish are welcome.
+We especially want feedback on the **Keep vs Edit distinction**, navigation speed, focus checking and folder access. [Share your experience](https://github.com/illfollowthesun/Elek/issues/new?template=feedback.md) or [report a reproducible bug](https://github.com/illfollowthesun/Elek/issues/new?template=bug_report.md). A GitHub account is required. Reports in English or Turkish are welcome.
 
 Include the version shown in H help, Windows version, display scaling, camera and approximate photo count. Do not post private photos, personal paths, settings files or complete shoot journals.
 
-**276 tests passed**, including reopening and undoing a journal from the previous Turkish release. Windows DPI render checks cover 100%, 125% and 150%; the package is exercised on Windows 11 x64 with generated JPEGs and dummy RAW files. Other computers, multiple monitors, real card disconnection and ICC/color accuracy still need field testing. Minimum window size is 1024×680 logical pixels. RAW images are not decoded; automatic Lightroom import is not supported.
+**283 tests passed**, including reopening and undoing a journal from the previous Turkish release. Windows DPI render checks cover 100%, 125% and 150%; the package is exercised on Windows 11 x64 with generated JPEGs and dummy RAW files. Other computers, multiple monitors, real card disconnection and ICC/color accuracy still need field testing. Minimum window size is 1024×680 logical pixels. RAW images are not decoded; automatic Lightroom import is not supported.
 
 [Five-minute beta guide](BETA.md) · [Validation and benchmark report (Turkish)](RAPOR.md) · [Run from source and build](docs/GELISTIRME.md)
 

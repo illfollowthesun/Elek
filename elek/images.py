@@ -4,10 +4,13 @@ from collections import OrderedDict
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QRunnable, QSize, Qt, QThreadPool, Signal
-from PySide6.QtGui import QColorSpace, QImage, QImageReader
+from PySide6.QtGui import QColorSpace, QImage, QImageIOHandler, QImageReader
 from PIL import Image, ImageOps
 
 from .file_access import file_guard
+
+# Build PySide's lazy enum before preview workers can request it concurrently.
+_ROTATION_FLAG = QImageIOHandler.Transformation.TransformationRotate90.value
 
 
 def read_image(path: str | Path, bounds: QSize, full_resolution=False) -> tuple[QImage, str]:
@@ -25,7 +28,7 @@ def _read_image(path: str | Path, bounds: QSize, full_resolution=False) -> tuple
     size = reader.size()
     if size.isValid() and not full_resolution:
         # The scaled size refers to encoded pixels, before EXIF auto-rotation.
-        rotated = bool(reader.transformation().value & 4)
+        rotated = bool(reader.transformation().value & _ROTATION_FLAG)
         target = QSize(bounds.height(), bounds.width()) if rotated else bounds
         scaled = size.scaled(target.boundedTo(QSize(3200, 3200)), Qt.AspectRatioMode.KeepAspectRatio)
         if scaled.width() < size.width() or scaled.height() < size.height():
