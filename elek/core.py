@@ -30,6 +30,7 @@ ARCHIVE = ".elek_saklanan"
 LEGACY_ARCHIVE = ".ayikla_saklanan"
 LOG = "elek_log.jsonl"
 LEGACY_LOG = "ayikla_log.jsonl"
+PICKS_FILE = "ayikla_picks.json"  # Published Yazı handoff filename and legacy journal path.
 # Share the on-disk lock with older versions of the app.
 SHOOT_LOCK = ".ayikla.lock"
 VERSION = 1
@@ -195,6 +196,7 @@ class ShootSession:
         self.committed: set[str] = set()
         self.stack: list[str] = []
         self.edits: dict[str, str] = {}
+        self._refreshed_picks: dict[str, int] | None = None
         self.view: dict[str, str | None] = {"mode": "cull", "key": None}
         self.resume: dict = {}
         self.pending_id: str | None = None
@@ -422,7 +424,11 @@ class ShootSession:
                 self.edits.pop(key, None)
             elif target["action"] == "edit_unmark":
                 self.edits[key] = target["mark_id"]
-        elif action != "picks_refresh":
+        elif action == "picks_refresh":
+            for index, op in enumerate(tx["ops"]):
+                if op["kind"] == "write" and op["dst"] == f"{EDIT}/{PICKS_FILE}":
+                    self._refreshed_picks = self.receipts[transaction_id][index]
+        else:
             self.stack.append(transaction_id)
             if action == "edit_mark":
                 self.edits[key] = transaction_id
@@ -787,7 +793,7 @@ class ShootSession:
             return []
         from .picks import serialize
         content = serialize((photo for photo in self.all_photos() if photo.key in keys), self.palette_cache)
-        target = self._path(f"{EDIT}/ayikla_picks.json")
+        target = self._path(f"{EDIT}/{PICKS_FILE}")
         existing = self._existing(target)
         operations = []
         if existing:
@@ -797,7 +803,7 @@ class ShootSession:
                 raise ConflictError("Picks JSON changed while reading it.")
             if previous == content:
                 return []
-            saved = self._path(f"{self.archive}/picks/{transaction_id}/ayikla_picks.json")
+            saved = self._path(f"{self.archive}/picks/{transaction_id}/{PICKS_FILE}")
             operations.append(self._move_op(existing, saved, expected))
         operations.append(self._write_op(target, content, transaction_id))
         for operation in operations:
@@ -920,5 +926,10 @@ class ShootSession:
                 token = hashlib.sha256(op["dst"].encode()).hexdigest()[:16]
                 destination = self._path(f"{self.archive}/geri_alinan/{transaction_id}/{token}/{source.name}")
                 expected = op["fingerprint"] if op["kind"] == "imported" else self.receipts[target_id][index]
+                if (op["kind"] == "write" and op.get("role") == "picks" and self._refreshed_picks
+                        and same_file(source, self._refreshed_picks)):
+                    # A summary refresh can replace this derived output without adding an undo step.
+                    # Its journal receipt still proves that the file is ours to archive.
+                    expected = self._refreshed_picks
             operations.append(self._move_op(source, destination, expected))
         return operations

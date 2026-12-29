@@ -75,6 +75,26 @@ def test_empty_round_summary_exports_empty_list_without_adding_undo(shoot):
         assert not session.stack
 
 
+def test_summary_refresh_does_not_break_undo_after_restart(shoot, monkeypatch):
+    from elek import picks
+
+    photos(shoot)
+    serialize = picks.serialize
+    with ShootSession(shoot, export_picks=True, write_xmp=True) as session:
+        session.decide(session.snapshot().pending[0], True)
+        session.toggle_edit(session.snapshot().kept[0])
+        monkeypatch.setattr(picks, "serialize", lambda *args: serialize(*args) + b"\n")
+        assert session.refresh_picks() == "picks_refreshed"
+        assert len(session.stack) == 2
+    with ShootSession(shoot) as session:
+        assert session.undo()
+        assert not session.edits
+        assert not (shoot / EDIT / "ayikla_picks.json").exists()
+        assert not (shoot / EDIT / "scan_0.xmp").exists()
+        assert session.undo()
+        assert (shoot / "scan_0.tiff").exists()
+
+
 def test_corrupt_photo_has_null_metadata_and_empty_palette(shoot):
     (shoot / "bad.jpg").write_bytes(b"generated corrupt image")
     with ShootSession(shoot, export_picks=True) as session:
