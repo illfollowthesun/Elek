@@ -52,6 +52,7 @@ QPushButton#recent:hover { background: #292929; border-color: #555555; }
 QPushButton:disabled { color: #969696; background: #222222; border-color: #303030; }
 QPushButton#ghost:disabled { color: #919191; background: transparent; border-color: transparent; }
 QComboBox:disabled { color: #969696; background: #222222; border: 1px solid #303030; }
+QPushButton#ghost:checked { background: #303030; border-color: #666666; color: #eeeeee; }
 QFrame#headerGroup QPushButton { padding: 6px 0; }
 QPushButton::menu-indicator { image: none; width: 0px; }
 QFrame#statusRow QPushButton, QFrame#statusRow QLabel { font-size: 12px; }
@@ -83,8 +84,8 @@ QScrollBar:vertical { background: #202020; width: 7px; margin: 0; }
 QScrollBar::handle:vertical { background: #555555; min-height: 24px; border-radius: 3px; }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
 QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: none; }
-QProgressBar { border: none; background: #2a2a2a; max-height: 2px; min-height: 2px; }
-QProgressBar::chunk { background: #888888; }
+QProgressBar { border: none; background: #2a2a2a; border-radius: 3px; max-height: 6px; min-height: 6px; }
+QProgressBar::chunk { background: #a8a8a8; border-radius: 3px; }
 QPlainTextEdit { background: #1c1c1c; border: 1px solid #393939; border-radius: 6px; padding: 8px; color: #cccccc; }
 QMenu { background: #242424; border: 1px solid #444444; padding: 5px; }
 QMenu::item { padding: 9px 20px; border-radius: 4px; }
@@ -469,6 +470,8 @@ class MainWindow(QMainWindow):
             control.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
             info.addWidget(control)
             action = menu.addAction(control.text())
+            for item in (control, action):
+                item.setCheckable(control is not self.current_folder_button)  # these three stay pressed while on
             action.setToolTip(control.toolTip())
             action.triggered.connect(control.click)
             self.tool_actions[control] = action
@@ -968,7 +971,8 @@ class MainWindow(QMainWindow):
             control.setEnabled(has_photo)
         self.colors_button.setVisible(self.mode == "edit")
         self.colors_button.setEnabled(enabled and bool(self.session.snapshot().kept))
-        self.strip_button.setEnabled(enabled)
+        self.strip_button.setEnabled(enabled and (bool(self.session.snapshot().total) or not self.filmstrip.isHidden()))
+        self._sync_tools()
         self.folders_button.setEnabled(self.session is not None and not self.busy)
         self.current_folder_button.setEnabled(has_photo)
         for control, action in self.tool_actions.items():
@@ -991,6 +995,13 @@ class MainWindow(QMainWindow):
         for side in (self.left_controls, self.right_controls):
             side.updateGeometry()  # each side's width hint follows the other side
         self.summary_button.setEnabled(enabled)
+        # Round 2 is where the reader already is: its summary leads to the edit folder instead.
+        self.round2_button.setVisible(self.mode == "cull")
+        name = "primary" if self.mode == "edit" else ""
+        if self.explorer_button.objectName() != name:
+            self.explorer_button.setObjectName(name)
+            self.explorer_button.style().unpolish(self.explorer_button)
+            self.explorer_button.style().polish(self.explorer_button)
         self.contact_sheet_button.setVisible(self.mode == "edit")
         self.contact_pdf.setVisible(self.mode == "edit")
         self.contact_sheet_button.setEnabled(enabled and bool(self.session.edits))
@@ -1095,8 +1106,17 @@ class MainWindow(QMainWindow):
             control.setVisible(not compact)
         self.more_tools.setVisible(compact)
 
+    def _sync_tools(self):
+        """Info, Filmstrip and 100% look pressed exactly while they are on."""
+        states = {self.info_button: not self.canvas.info.isHidden(), self.strip_button: not self.filmstrip.isHidden(),
+                  self.zoom_button: self.zoomed}
+        for control, on in states.items():
+            control.setChecked(on)
+            self.tool_actions[control].setChecked(on)
+
     def toggle_zoom(self):
         if not self.current or self.busy:
+            self._sync_tools()
             return
         self.zoomed = not self.zoomed
         self.canvas.set_zoom(self.zoomed)
@@ -1149,6 +1169,7 @@ class MainWindow(QMainWindow):
             self.canvas.info.dismiss()
         else:
             self._show_info()
+        self._sync_tools()
 
     def _show_info(self):
         if self.current:
@@ -1186,6 +1207,7 @@ class MainWindow(QMainWindow):
     def toggle_filmstrip(self):
         self.filmstrip.setVisible(not self.filmstrip.isVisible())
         self.filmstrip.request_visible()
+        self._sync_tools()
 
     def _reveal_overlays(self):
         self._update_overlays()
@@ -1197,6 +1219,7 @@ class MainWindow(QMainWindow):
         if not photo:
             self.canvas.hud.dismiss()
             self.canvas.info.dismiss()
+            self._sync_tools()
             return
         hint = self.bursts.get(photo.key)
         parts = ([f"Burst {hint[0]}/{hint[1]}"] if hint else []) + (["100% · drag to pan · F to fit"] if self.zoomed else [])
@@ -1206,6 +1229,7 @@ class MainWindow(QMainWindow):
             self.canvas.hud.dismiss()
         if self.canvas.info.isVisible():
             self._show_info()
+        self._sync_tools()
         self.canvas.position_overlays()
 
     def _load_metadata(self):
@@ -1252,8 +1276,9 @@ class MainWindow(QMainWindow):
         if self.session and not self.busy:
             self.summary_requested = True
             self.preview_photo = None
+            self.toast.dismiss()  # "Picked for editing" belongs to the photo just left
             self.refresh(rescan=False)
-            self._run(self.session.refresh_picks, "Saving picks for Divit…", "Picks saved for Divit")
+            self._run(self.session.refresh_picks, "Saving the pick list…", "Pick list saved in 02_edit")
 
     def export_contact_sheet(self):
         if not self.session or self.busy or self.mode != "edit" or not self.summary_requested or not self.session.edits:
@@ -1357,7 +1382,8 @@ class MainWindow(QMainWindow):
         elif key == Qt.Key.Key_B:
             self.open_compare()
         elif key == Qt.Key.Key_T:
-            self.toggle_filmstrip()
+            if self.strip_button.isEnabled():
+                self.toggle_filmstrip()
         elif key in keys["previous"]:
             self.navigate(-1)
         elif key in keys["next"]:

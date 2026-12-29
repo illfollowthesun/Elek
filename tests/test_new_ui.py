@@ -292,3 +292,31 @@ def test_summary_exports_contact_sheet_and_pdf_with_keyboard(app, window, shoot)
     wait(app, lambda: not window.busy)
     assert all(not path.exists() for path in outputs)
     assert len(window.session.edits) == 1
+
+
+def test_tools_look_pressed_while_on_and_round_two_summary_leads_to_the_edit_folder(app, window, shoot):
+    photo(shoot, 1)
+    open_ready(app, window, shoot)
+    for control, toggle in ((window.info_button, window.toggle_info), (window.strip_button, window.toggle_filmstrip),
+                            (window.zoom_button, window.toggle_zoom)):
+        assert not control.isChecked()
+        control.click()
+        assert control.isChecked() and window.tool_actions[control].isChecked()
+        toggle()
+        assert not control.isChecked() and not window.tool_actions[control].isChecked()
+    window.decide(True)
+    wait(app, lambda: not window.busy)
+    assert window.round2_button.isVisible() and window.explorer_button.objectName() == ""
+    window.round2_button.click()
+    window.toggle_edit()
+    wait(app, lambda: not window.busy)
+    window.show_summary()
+    assert not window.toast.isVisible() or window.toast.text() != "Picked for editing"
+    wait(app, lambda: not window.busy)
+    assert window.round2_button.isHidden() and window.explorer_button.objectName() == "primary"
+
+
+def test_filmstrip_cannot_be_opened_in_an_empty_folder(app, window, shoot):
+    window.open_folder(shoot)
+    wait(app, lambda: not window.busy)
+    assert not window.strip_button.isEnabled()
