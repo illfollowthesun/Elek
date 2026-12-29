@@ -1242,7 +1242,7 @@ class MainWindow(QMainWindow):
             self.summary_requested = True
             self.preview_photo = None
             self.refresh(rescan=False)
-            self._run(self.session.refresh_picks, "Saving picks for Yazı…", "Picks saved for Yazı")
+            self._run(self.session.refresh_picks, "Saving picks for Divit…", "Picks saved for Divit")
 
     def export_contact_sheet(self):
         if not self.session or self.busy or self.mode != "edit" or not self.summary_requested or not self.session.edits:

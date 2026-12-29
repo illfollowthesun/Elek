@@ -173,7 +173,7 @@ can use substantial transient memory. Multipage TIFF previews use the first page
 
 Edit-pick changes and the round 2 summary write/refresh
 `02_edit/ayikla_picks.json`, including capture metadata, palette swatches and an
-empty caption. Yazı can consume it independently; see the
+empty caption. Divit can consume it independently; see the
 [versioned schema](docs/picks-schema.md). The previous JSON is archived and
 selection undo restores it.
 
@@ -244,7 +244,7 @@ Keep an independent backup of your original shoot. Elek moves files in the folde
 
 Elek stores portable preferences in `elek_settings.jsonl` beside the executable. When upgrading an extracted copy, keep or copy `ayikla_settings.jsonl` beside `Elek.exe`. Elek uses the old file when the new one is absent. If the active file cannot be read, Elek starts with defaults and displays a notice. Release ZIPs exclude personal settings and shoot journals.
 
-The Yazı handoff still uses `02_edit/ayikla_picks.json`. Both versions also use `.ayikla.lock` to prevent two windows from writing to the same shoot during an upgrade.
+The Divit (formerly Yazı) handoff still uses `02_edit/ayikla_picks.json`. Both versions also use `.ayikla.lock` to prevent two windows from writing to the same shoot during an upgrade.
 
 ## Help shape the beta
 

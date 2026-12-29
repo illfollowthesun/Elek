@@ -43,7 +43,7 @@ Keep `_red` and your recovery files. New shoots use `.elek_saklanan` and `elek_l
   Keep. Clicking the photo's left / right third steps back / forward; double-click
   zooms. Every Reject shows "Rejected IMG_0001 · Z to undo" for 3 s.
 - **Quieter labels:** Open folder and Rescan folder are words; round 2 says
-  "picked" once; "Picks saved for Yazı" only when the picks file changed.
+  "picked" once; "Picks saved for Divit" only when the picks file changed.
 - **Burst compare** uses the whole window; each frame fits its pane.
 - **Card import:** readable `E:\…\DCIM\100CANON` paths, the folder name preview,
   files · size · remaining time, cards with a DCIM folder offered first.
@@ -105,9 +105,9 @@ See `docs/polish-1.5/README.md` and `docs/benchmark/navigation-1.5.md`.
   EXIF shows “—”. Color ideas accepts TIFF. 16-bit conversion affects only the
   preview. Some TIFF decoders need full source memory before reducing the
   preview; multipage files show their first page.
-- **Yazı handoff:** edit-pick changes and the round 2 summary refresh
+- **Divit (formerly Yazı) handoff:** edit-pick changes and the round 2 summary refresh
   `02_edit/ayikla_picks.json`. It contains metadata, palette swatches and empty
-  captions. See `docs/picks-schema.md`; keep authored captions in Yazı's own
+  captions. See `docs/picks-schema.md`; keep authored captions in Divit's own
   data. JSON updates are archived and included in selection undo.
 
 ## Five-minute test
