@@ -1,7 +1,7 @@
 # Edit-pick handoff · schema 1
 
 Elek writes UTF-8 JSON to `02_edit/ayikla_picks.json` when edit picks change
-and refreshes it at the round 2 summary. Divit (formerly Yazı) or another image adder can read it
+and refreshes it at the round 2 summary. Another app can read it (Divit does not import it yet)
 without importing the Elek package. Elek has no dependency on Divit.
 
 ```json

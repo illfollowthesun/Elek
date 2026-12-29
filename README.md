@@ -162,7 +162,7 @@ flag support ([Adobe documentation](https://helpx.adobe.com/lightroom-classic/he
 JPEG/TIFF sidecar handling can vary between editors; test the handoff in your
 Lightroom version. Elek never embeds metadata into JPEG, TIFF or DNG files.
 
-## Film scans and writing-app handoff
+## Film scans and the pick list
 
 Standalone JPG/JPEG and TIF/TIFF files work automatically, including mixed
 folders with RAW pairs. The same move/copy/undo controls apply. Missing EXIF
@@ -173,7 +173,7 @@ can use substantial transient memory. Multipage TIFF previews use the first page
 
 Edit-pick changes and the round 2 summary write/refresh
 `02_edit/ayikla_picks.json`, including capture metadata, palette swatches and an
-empty caption. Divit can consume it independently; see the
+empty caption, for other apps to read. Divit does not import it yet; see the
 [versioned schema](docs/picks-schema.md). The previous JSON is archived and
 selection undo restores it.
 
