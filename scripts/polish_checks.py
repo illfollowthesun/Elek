@@ -84,7 +84,7 @@ def check_gallery(window):
             bg = window.palette().color(QPalette.ColorRole.Window)
         value = contrast(fg, bg)
         button.setEnabled(enabled)
-        assert value >= 3, (button.text(), fg.name(), bg.name(), value)
+        assert value >= 4.5, (button.text(), fg.name(), bg.name(), value)
         ratios.append(round(value, 2))
     return {**check_header(window), "control_row_height": window.controls.height(), "nav_offset_from_centre": centred,
             "single_counter": True, "disabled_contrast": ratios, "photo_height": window.canvas.height()}

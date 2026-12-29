@@ -48,8 +48,9 @@ QPushButton#ghost { background: transparent; border-color: transparent; color: #
 QPushButton#ghost:hover { background: #282828; border-color: #3a3a3a; color: #dddddd; }
 QPushButton#recent { text-align: left; background: #202020; border-color: #303030; padding: 9px 12px; }
 QPushButton#recent:hover { background: #292929; border-color: #555555; }
-QPushButton:disabled { color: #7d7d7d; background: #222222; border-color: #303030; }
-QPushButton#ghost:disabled { color: #767676; background: transparent; border-color: transparent; }
+QPushButton:disabled { color: #969696; background: #222222; border-color: #303030; }
+QPushButton#ghost:disabled { color: #919191; background: transparent; border-color: transparent; }
+QComboBox:disabled { color: #969696; background: #222222; border: 1px solid #303030; }
 QFrame#headerGroup QPushButton { padding: 6px 0; }
 QPushButton::menu-indicator { image: none; width: 0px; }
 QFrame#statusRow QPushButton, QFrame#statusRow QLabel { font-size: 12px; }
@@ -66,11 +67,11 @@ QPushButton#reject { background: #252525; color: #cccccc; border-color: #454545;
 QPushButton#reject:hover { background: #302929; border-color: #b58282; }
 QPushButton#reject:pressed { background: #382c2c; border-color: #b58282; }
 QPushButton#keep:disabled, QPushButton#reject:disabled, QPushButton#primary:disabled {
-    background: #292929; color: #818181; border: 2px solid #333333; }
+    background: #292929; color: #969696; border: 2px solid #333333; }
 QPushButton#nav { background: #262626; color: #cccccc; border: 2px solid #3a3a3a; min-width: 72px; }
 QPushButton#nav:hover { background: #303030; border-color: #666666; color: #eeeeee; }
 QPushButton#nav:pressed { background: #3a3a3a; }
-QPushButton#nav:disabled { background: #222222; color: #7d7d7d; border: 2px solid #2e2e2e; }
+QPushButton#nav:disabled { background: #222222; color: #969696; border: 2px solid #2e2e2e; }
 QFrame#choiceCard { background: #202020; border: 1px solid #333333; border-radius: 12px; }
 QLabel#keys { font-size: 15px; color: #dddddd; }
 QScrollBar:horizontal { background: #252525; height: 8px; margin: 0; }
