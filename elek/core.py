@@ -16,7 +16,7 @@ import shutil
 import stat
 import sys
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path, PurePosixPath
@@ -56,6 +56,7 @@ class Photo:
     jpeg: Path
     raw: Path | None
     state: str
+    file_ids: tuple[dict[str, int], ...] = field(default=(), repr=False, hash=False)
 
     @property
     def files(self) -> tuple[Path, ...]:
@@ -124,8 +125,10 @@ def pair_photos(folder: Path, state: str = "pending", *,
             continue
         if len(group["jpeg"]) != 1 or len(group["raw"]) > 1:
             raise ConflictError(f"Multiple files have the same filename stem: {key}")
-        photos.append(Photo(key, group["jpeg"][0],
-                            group["raw"][0] if group["raw"] else None, state))
+        jpeg = group["jpeg"][0]
+        raw = group["raw"][0] if group["raw"] else None
+        paths = (jpeg, raw) if raw else (jpeg,)
+        photos.append(Photo(key, jpeg, raw, state, tuple(fingerprint(path) for path in paths)))
     return tuple(sorted(photos, key=lambda photo: natural_key(photo.jpeg.name)))
 
 
@@ -438,15 +441,15 @@ class ShootSession:
                     state = member["before"] if action == "undo" else member["after"]
                     folder = self.root / {"pending": "", "kept": KEPT, "rejected": REJECTED}[state]
                     old = self._photos[member["key"]]
-                    self._photos[old.key] = Photo(old.key, folder / old.jpeg.name,
-                                                 folder / old.raw.name if old.raw else None, state)
+                    self._photos[old.key] = replace(old, jpeg=folder / old.jpeg.name,
+                                                   raw=folder / old.raw.name if old.raw else None, state=state)
                 self._snapshot = None
             if effective in {"keep", "reject"}:
                 state = "pending" if action == "undo" else ("kept" if action == "keep" else "rejected")
                 paths = [self._path(op["dst"]) for op in tx["ops"]]
                 jpeg = next(path for path in paths if path.suffix.casefold() in PREVIEW_EXTENSIONS)
                 raw = next((path for path in paths if path.suffix.casefold() in RAW_EXTENSIONS), None)
-                self._photos[key] = Photo(key, jpeg, raw, state)
+                self._photos[key] = replace(self._photos[key], jpeg=jpeg, raw=raw, state=state)
                 self._snapshot = None
 
     def rescan(self) -> Snapshot:
@@ -546,10 +549,11 @@ class ShootSession:
     def _move_op(self, source: Path, target: Path, expected: dict | None = None) -> dict:
         self._path(self._relative(source))
         self._path(self._relative(target))
-        if expected is not None and not same_file(source, expected):
+        current = fingerprint(source)
+        if expected is not None and current != expected:
             raise ConflictError(f"File was changed externally or is missing: {source.name}")
         return {"kind": "move", "src": self._relative(source),
-                "dst": self._relative(target), "fingerprint": fingerprint(source)}
+                "dst": self._relative(target), "fingerprint": current}
 
     def _preflight(self, operations: list[dict]) -> None:
         # Model earlier operations so archive-then-write and undo can share a path.
@@ -833,8 +837,11 @@ class ShootSession:
             state = "kept" if photo.key == selected else "rejected"
             members.append({"key": photo.key, "before": photo.state, "after": state})
             target = self.root / (KEPT if state == "kept" else REJECTED)
+            files = zip(photo.files, photo.file_ids, strict=True)
             if photo.state != state:
-                operations.extend(self._move_op(path, target / path.name) for path in photo.files)
+                operations.extend(self._move_op(path, target / path.name, expected) for path, expected in files)
+            elif any(not same_file(path, expected) for path, expected in files):
+                raise ConflictError(f"A file in the burst changed. Press Rescan folder: {photo.jpeg.name}")
             operations.extend(self._xmp_ops(photo, target, 1 if state == "kept" else -1, transaction_id))
         self._transaction("burst", selected, operations, {"mode": "edit", "key": selected},
                           transaction_id, members=members)
@@ -857,7 +864,8 @@ class ShootSession:
         self._check_raw_partner(photo)
         target = self.root / (KEPT if keep else REJECTED)
         transaction_id = uuid.uuid4().hex
-        operations = [self._move_op(path, target / path.name) for path in photo.files]
+        operations = [self._move_op(path, target / path.name, expected)
+                      for path, expected in zip(photo.files, photo.file_ids, strict=True)]
         operations.extend(self._xmp_ops(photo, target, 1 if keep else -1, transaction_id))
         self._transaction("keep" if keep else "reject", photo.key, operations,
                           {"mode": "cull", "key": next_key}, transaction_id)
@@ -872,7 +880,6 @@ class ShootSession:
         view = {"mode": "edit", "key": photo.key}
         if photo.key in self.edits:
             mark_id = self.edits[photo.key]
-            mark = self.transactions[mark_id]
             operations = self._inverse_ops(mark_id, transaction_id, include_picks=False)
             operations.extend(self._picks_ops(set(self.edits) - {photo.key}, transaction_id))
             self._transaction("edit_unmark", photo.key, operations, view,
@@ -881,7 +888,7 @@ class ShootSession:
         operations = [{"kind": "copy", "src": self._relative(path),
                        "dst": f"{EDIT}/{path.name}",
                        "stage": f"{self.archive}/islem/{transaction_id}/{path.name}.part",
-                       "fingerprint": fingerprint(path)} for path in photo.files]
+                       "fingerprint": expected} for path, expected in zip(photo.files, photo.file_ids, strict=True)]
         operations.extend(self._xmp_ops(photo, self.root / EDIT, 3, transaction_id, copy=True))
         operations.extend(self._picks_ops(set(self.edits) | {photo.key}, transaction_id))
         self._transaction("edit_mark", photo.key, operations, view, transaction_id)

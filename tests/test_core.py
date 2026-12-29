@@ -370,6 +370,34 @@ def test_stale_photo_cannot_decide_twice(shoot, make_pair):
             session.decide(photo, False)
 
 
+@pytest.mark.parametrize("replacement", ["IMG_1234.JPG", "IMG_1234.CR3"])
+def test_replaced_photo_or_raw_requires_a_fresh_scan_before_moving(shoot, make_pair, replacement):
+    make_pair(shoot)
+    with ShootSession(shoot) as session:
+        previewed, = session.snapshot().pending
+        path = shoot / replacement
+        displaced = path.with_suffix(".external")
+        path.rename(displaced)
+        path.write_bytes(b"another file at the same name")
+        with pytest.raises(ConflictError, match="changed externally"):
+            session.decide(previewed, False)
+        assert not (shoot / REJECTED).exists()
+        assert path.read_bytes() == b"another file at the same name"
+        assert displaced.exists() and all(file.exists() for file in previewed.files)
+        assert not session.stack
+
+
+def test_replaced_kept_photo_requires_a_fresh_scan_before_copying(shoot, make_pair):
+    make_pair(shoot)
+    with ShootSession(shoot) as session:
+        session.decide(session.snapshot().pending[0], True)
+        previewed, = session.snapshot().kept
+        previewed.jpeg.write_bytes(b"another file at the same name")
+        with pytest.raises(ConflictError, match="changed or is missing"):
+            session.toggle_edit(previewed)
+        assert not (shoot / EDIT).exists()
+
+
 def test_collision_created_after_preflight_and_recovery(shoot, make_pair, monkeypatch):
     make_pair(shoot)
     real = core.move_no_replace
