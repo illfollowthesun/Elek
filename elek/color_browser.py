@@ -101,7 +101,7 @@ class ColorBrowser(QDialog):
         layout.addWidget(plain("Top 24 matches · Preview colors, not quality scores. Camera profiles and lighting affect the result. No files are changed."))
         close = QPushButton("Back to photos")
         close.clicked.connect(self.reject)
-        layout.addWidget(close)
+        layout.addWidget(close, 0, Qt.AlignmentFlag.AlignRight)
         self.filter.setEnabled(False)
         self.strength.setEnabled(False)
         self.filter.currentIndexChanged.connect(self.render)
@@ -145,6 +145,11 @@ class ColorBrowser(QDialog):
             message += f" · {len(self.failures)} unreadable photos skipped (details on hover)"
         self.status.setText(message)
         self.status.setToolTip('\n'.join(f"{self.photos[key].jpeg.name}: {error}" for key, error in self.failures.items()))
+        if not self.results:
+            empty = plain("No matching photos.\nChoose another tone or a lower percentage above.")
+            empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            empty.setStyleSheet("color: #999999; padding: 80px 0;")
+            self.grid.addWidget(empty, 0, 0, 1, 4)
         for index, (key, score) in enumerate(self.results):
             photo = self.photos[key]
             card = QWidget()
