@@ -263,8 +263,12 @@ class Filmstrip(QAbstractScrollArea):
 
     def set_items(self, items, current_key, edits):
         self.items, self.current_key, self.edits = items, current_key, set(edits)
-        self.horizontalScrollBar().setRange(0, max(0, len(items) * self.item_width - self.viewport().width()))
-        index = next((i for i, photo in enumerate(items) if photo.key == current_key), None)
+        if self.isVisible():
+            self._sync_scroll()
+
+    def _sync_scroll(self):
+        self.horizontalScrollBar().setRange(0, max(0, len(self.items) * self.item_width - self.viewport().width()))
+        index = next((i for i, photo in enumerate(self.items) if photo.key == self.current_key), None)
         if index is not None:
             left, right = index * self.item_width, (index + 1) * self.item_width
             value = self.horizontalScrollBar().value()
@@ -341,4 +345,4 @@ class Filmstrip(QAbstractScrollArea):
 
     def showEvent(self, event):
         super().showEvent(event)
-        self.request_visible()
+        self._sync_scroll()

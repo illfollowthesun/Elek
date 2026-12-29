@@ -938,10 +938,16 @@ class MainWindow(QMainWindow):
     def _update_decode_summary(self):
         if not self.session:
             return
+        if not self.decode_failures:
+            if not self.end_errors.document().isEmpty():
+                self.end_errors.clear()
+                self.end_errors.hide()
+            return
         paths = [photo.jpeg.relative_to(self.session.root).as_posix()
                  for photo in self.session.all_photos() if photo.key in self.decode_failures]
-        self.end_errors.setPlainText("Photos that could not be opened in this session "
-                                     f"({len(paths)}):\n" + "\n".join(paths) if paths else "")
+        text = "Photos that could not be opened in this session " f"({len(paths)}):\n" + "\n".join(paths) if paths else ""
+        if text != self.end_errors.toPlainText():
+            self.end_errors.setPlainText(text)
         self.end_errors.setVisible(bool(paths))
 
     def _update_enabled(self):
