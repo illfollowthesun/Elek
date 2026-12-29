@@ -437,12 +437,14 @@ class MainWindow(QMainWindow):
         info = QHBoxLayout(self.photo_info)
         info.setContentsMargins(0, 0, 0, 0)
         info.setSpacing(7)
-        self.filename = ElidedLabel()
+        # Shorten from the left: the frame number and extension tell photos apart.
+        self.filename = ElidedLabel(mode=Qt.TextElideMode.ElideLeft)
         self.filename.setObjectName("filename")
         self.filename.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.filename.setMinimumWidth(72)
         self.filename.setMaximumWidth(220)
-        info.addWidget(self.filename, 1)
+        # The name takes the row's spare width before the trailing stretch, so frame numbers stay readable.
+        info.addWidget(self.filename, 100)
         self.raw_badge = label("", "badge")
         info.addWidget(self.raw_badge)
         self.edit_badge = label("Edit pick", "badge")
@@ -903,6 +905,7 @@ class MainWindow(QMainWindow):
             self._update_overlays()
             self.canvas.update()
             self._update_enabled()
+            self._layout_photo_tools()
             QTimer.singleShot(0, self._position_toast)
         except (OSError, ElekError) as error:
             self._show_error(error)
@@ -1077,7 +1080,15 @@ class MainWindow(QMainWindow):
             self.canvas.position_overlays()
 
     def _layout_photo_tools(self):
-        compact = self.width() < 1280
+        # Fold the tools into More when they would squeeze the file name or push Previous / Next off centre.
+        # Judged per round, not per photo, so the row does not jump while browsing.
+        parts = [min(120, self.filename.maximumWidth()), self.raw_badge.sizeHint().width()]
+        if self.mode == "edit":
+            parts.append(self.edit_badge.sizeHint().width())
+        parts.extend(control.sizeHint().width() for control in self.photo_tools)
+        needed = self.undo_button.sizeHint().width() + 12 + sum(parts) + 7 * len(parts)
+        navigation = self.previous_button.sizeHint().width() + self.next_button.sizeHint().width() + 24
+        compact = self.width() < 1280 or (self.width() - 40 - navigation) // 2 < needed
         self.photo_info.layout().setSpacing(4 if compact else 7)
         self.left_controls.layout().setSpacing(8 if compact else 12)
         for control in self.photo_tools:

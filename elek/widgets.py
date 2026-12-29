@@ -10,9 +10,10 @@ from .images import ImageCache
 class ElidedLabel(QLabel):
     """Keep long file/folder names from displacing the photo controls."""
 
-    def __init__(self, text="", parent=None):
+    def __init__(self, text="", parent=None, mode=Qt.TextElideMode.ElideMiddle):
         super().__init__(parent)
         self._full_text = text
+        self._mode = mode
         self.setTextFormat(Qt.TextFormat.PlainText)
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.setText(text)
@@ -27,7 +28,7 @@ class ElidedLabel(QLabel):
 
     def _elide(self):
         super().setText(self.fontMetrics().elidedText(
-            self._full_text, Qt.TextElideMode.ElideMiddle, max(0, self.contentsRect().width())))
+            self._full_text, self._mode, max(0, self.contentsRect().width())))
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

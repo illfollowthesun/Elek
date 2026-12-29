@@ -170,7 +170,7 @@ def test_edit_pick_controls_keep_their_full_width(app, window, shoot, dimensions
     wait(app, lambda: not window.busy)
     assert window.edit_badge.isVisible()
     assert window.mark_button.text() == "Remove pick  ·  E"
-    tools = window.more_tools if dimensions[0] == 1024 else window.current_folder_button
+    tools = window.more_tools if window.more_tools.isVisible() else window.current_folder_button
     for control in (tools, window.mark_button, window.summary_button):
         assert control.isVisible() and control.width() >= control.sizeHint().width()
         assert window.controls.rect().contains(control.rect().translated(control.mapTo(window.controls, QPoint())))
@@ -231,3 +231,23 @@ def test_summary_uses_scrollable_card_and_hides_inactive_photo_controls(app, win
     assert page.viewport().rect().contains(window.rejected_folder_button.mapTo(page.viewport(), QPoint(0, 0)))
     window.round2_button.click()
     assert window.controls.isVisible() and window.photo_info.isVisible()
+
+
+@pytest.mark.parametrize("size", [(1024, 680), (1152, 768), (1440, 960)])
+def test_camera_filename_is_shown_whole_with_an_edit_pick(app, window, shoot, size):
+    Image.new("RGB", (120, 80), "#345").save(shoot / "IMG_0001.JPG")
+    (shoot / "IMG_0001.CR3").write_bytes(b"generated raw")
+    window.resize(*size)
+    window.open_folder(shoot)
+    wait(app, lambda: not window.busy and window.current is not None)
+    app.processEvents()
+    assert QLabel.text(window.filename) == "IMG_0001.JPG"
+    window.decide(True)
+    wait(app, lambda: not window.busy)
+    window.set_mode("edit")
+    window.toggle_edit()
+    wait(app, lambda: not window.busy and window.edit_badge.isVisible())
+    app.processEvents()
+    shown = QLabel.text(window.filename)
+    # At the minimum width the row is a few pixels short: the frame number must survive.
+    assert shown.endswith("0001.JPG") if size[0] == 1024 else shown == "IMG_0001.JPG"
