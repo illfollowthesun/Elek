@@ -237,11 +237,14 @@ Normal JPEG previews and thumbnails use scaled decoding; full-resolution output 
 - Keep the archive and journals for recovery and undo. New shoots use `.elek_saklanan` and `elek_log.jsonl`. Elek also reads `.ayikla_saklanan`, `ayikla_log.jsonl` and `ayikla_import.jsonl` in place.
 - File operations are journaled before they run. On reopening, interrupted operations are recovered when possible. **Rescan folder** retries recovery and re-reads the folder after external changes.
 - macOS `._*`, `Thumbs.db`, `desktop.ini`, `.DS_Store` and Windows hidden/system files are ignored. They are not counted, displayed, moved or copied.
-- A corrupt JPEG can still be kept or rejected. JPEGs that failed to open during the current session appear in the round summary.
+- A corrupt preview can still be kept or rejected. The filmstrip marks unreadable previews, and the round summary lists the failures encountered in the current session.
+- If a preview or its RAW partner changes after a scan, Elek blocks the decision. Use **Rescan folder** and check the frame before deciding again.
 
-Keep an independent backup of your original shoot. The app moves files in the folder you select. It scans immediate JPG/JPEG files only, pairs supported RAW files by case-insensitive filename stem, and does not recurse into other folders.
+Keep an independent backup of your original shoot. Elek moves files in the folder you select. Culling scans JPG/JPEG and TIF/TIFF previews directly in that folder, plus the managed keep and reject folders. It pairs supported RAW files by case-insensitive filename stem. Card import scans nested folders.
 
 Elek stores portable preferences in `elek_settings.jsonl` beside the executable. When upgrading an extracted copy, keep or copy `ayikla_settings.jsonl` beside `Elek.exe`. Elek uses the old file when the new one is absent. If the active file cannot be read, Elek starts with defaults and displays a notice. Release ZIPs exclude personal settings and shoot journals.
+
+The Yazı handoff still uses `02_edit/ayikla_picks.json`. Both versions also use `.ayikla.lock` to prevent two windows from writing to the same shoot during an upgrade.
 
 ## Help shape the beta
 
