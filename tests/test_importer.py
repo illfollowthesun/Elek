@@ -126,6 +126,27 @@ def test_crash_after_publish_is_adopted_on_reopen(card, monkeypatch):
         assert len(session.stack) == 1 and session.undo()
 
 
+def test_restart_keeps_unowned_partial_import_file(card):
+    from uuid import uuid4
+
+    _source, root = card
+    shoot = root / "Interrupted import"
+    shoot.mkdir()
+    with ShootSession(shoot) as session:
+        identity = uuid4().hex
+        relative = f"{session.archive}/import/{identity}/copy.part"
+        stage = shoot / relative
+        stage.parent.mkdir(parents=True)
+        stage.write_bytes(b"file already present at interrupted staging path")
+        importer.ImportJournal(session).append({"type": "begin", "id": identity, "stage": relative,
+                                               "dst": "IMG_1.JPG"})
+    with ShootSession(shoot) as session:
+        assert not session.stack and not (shoot / "IMG_1.JPG").exists()
+        assert stage.read_bytes() == b"file already present at interrupted staging path"
+        records = importer.ImportJournal(session).records
+        assert records[-1]["type"] == "retained"
+
+
 @pytest.mark.parametrize("name", ["../outside", "bad/name", "bad:name", "", "a" * 81])
 def test_invalid_names_and_source_overlap_are_rejected(card, name):
     source, root = card

@@ -233,14 +233,23 @@ def import_folder(source, destination_root, name, *, cancel=None, progress=None,
                 session.close()
 
 
-def _discard_stage(journal, begin):
-    stage = journal.session._path(begin["stage"])
+def _stage_path(session, begin):
+    identity = begin["id"]
+    if not isinstance(identity, str) or not re.fullmatch(r"[0-9a-f]{32}", identity):
+        raise RecoveryError("Invalid import staging identity.")
+    relative = begin["stage"]
+    if relative not in {f"{archive}/import/{identity}/copy.part" for archive in (ARCHIVE, LEGACY_ARCHIVE)}:
+        raise RecoveryError("Invalid import staging path.")
+    return session._path(relative)
+
+
+def _discard_stage(journal, begin, identity):
+    stage = _stage_path(journal.session, begin)
     if not stage.exists():
         return
     expected = fingerprint(stage)
-    # Only our exclusive .part staging file may be removed; never a photo path.
-    if not begin["stage"].startswith((f"{ARCHIVE}/import/", f"{LEGACY_ARCHIVE}/import/")) or stage.suffix != ".part":
-        raise RecoveryError("Invalid import staging path.")
+    if (expected["device"], expected["inode"]) != identity:
+        raise ConflictError("Import staging file was replaced; the replacement was kept.")
     journal.append({"type": "discard", "id": begin["id"], "stage": begin["stage"], "fingerprint": expected})
     if not same_file(stage, expected):
         raise ConflictError("Import staging file changed externally.")
@@ -256,20 +265,22 @@ def _recover_stages(journal):
             begins[record["id"]] = record
         elif kind == "verified":
             verified[record["id"]] = record
-        elif kind in {"published", "discarded"}:
+        elif kind in {"published", "discarded", "retained"}:
             finished.add(record["id"])
     for identity, begin in begins.items():
         if identity in finished:
             continue
-        stage, target = journal.session._path(begin["stage"]), journal.session._path(begin["dst"])
+        stage = _stage_path(journal.session, begin)
+        target = journal.session._path(begin["dst"])
         ready = verified.get(identity)
         if ready and target.exists() and not stage.exists():
             if not same_file(target, ready["fingerprint"]) or sha256_file(target) != ready["sha256"]:
                 raise RecoveryError("Interrupted import destination changed externally.")
             journal.append({**ready, "type": "published", "batch": begin["batch"], "dst": begin["dst"]})
         else:
-            # A new explicit import can recopy it; no unverified file is published.
-            _discard_stage(journal, begin)
+            # After restarting we do not own the staging handle. Leave any
+            # partial file in the archive and let the next import use a fresh path.
+            journal.append({"type": "retained", "id": identity})
     adopt_imports(journal.session)
 
 
@@ -283,9 +294,12 @@ def _copy_one(session, journal, batch, source, expected, cancel, destination):
     journal.append(begin)
     stage.parent.mkdir(parents=True, exist_ok=False)
     published = False
+    stage_identity = None
     try:
         digest, size = hashlib.sha256(), 0
         with source.open("rb") as input_file, stage.open("xb") as output:
+            created = os.fstat(output.fileno())
+            stage_identity = (created.st_dev, created.st_ino)
             while True:
                 if cancel.is_set():
                     raise ImportCancelled()
@@ -309,5 +323,5 @@ def _copy_one(session, journal, batch, source, expected, cancel, destination):
         published = True
         journal.append({**ready, "type": "published", "batch": batch, "dst": target_relative})
     finally:
-        if not published:
-            _discard_stage(journal, begin)
+        if not published and stage_identity is not None:
+            _discard_stage(journal, begin, stage_identity)
