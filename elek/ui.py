@@ -811,6 +811,7 @@ class MainWindow(QMainWindow):
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.Warning)
         box.setWindowTitle("Operation could not be completed")
+        box.setTextFormat(Qt.TextFormat.PlainText)
         box.setText(message)
         box.setStandardButtons(QMessageBox.StandardButton.Ok)
         box.button(QMessageBox.StandardButton.Ok).setText("OK")
@@ -843,6 +844,7 @@ class MainWindow(QMainWindow):
             self.edit_button.setChecked(self.mode == "edit")
             photo = self.current
             self.canvas.image = QImage()
+            self.canvas.warning = False
             if photo:
                 self.filename.setText(photo.jpeg.name)
                 # Use spare width up to 220 px while leaving room for the adjacent badges.
@@ -905,13 +907,16 @@ class MainWindow(QMainWindow):
     def _image_loaded(self, path: str, image: QImage, error: str):
         if self.current and path == str(self.current.jpeg):
             self.canvas.image = image
+            self.canvas.warning = bool(error)
             if error:
                 self.decode_failures.add(self.current.key)
+                kind = "TIFF" if self.current.jpeg.suffix.casefold() in {".tif", ".tiff"} else "JPEG"
+                hint = ("Press Enter to keep or Delete / X to reject this file."
+                        if self.mode == "cull" and not self.preview_photo else "Use Previous or Next to browse.")
+                self.canvas.message = f"Could not open {kind}.\n{self.current.jpeg.name}\n{error}\n{hint}"
             else:
                 self.decode_failures.discard(self.current.key)
-            kind = "TIFF" if self.current.jpeg.suffix.casefold() in {".tif", ".tiff"} else "JPEG"
-            self.canvas.message = (f"Could not open {kind}.\n{self.current.jpeg.name}\n{error}\n"
-                                   "Press Enter to keep or Delete / X to reject this file.") if error else ""
+                self.canvas.message = ""
             self._update_decode_summary()
             self.canvas.position_overlays()
             self.canvas.update()

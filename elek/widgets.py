@@ -85,6 +85,7 @@ class PhotoCanvas(QWidget):
         super().__init__()
         self.image = QImage()
         self.message = ""
+        self.warning = False
         self.zoomed = False
         self.pan = QPointF()
         self._drag = None
@@ -160,12 +161,13 @@ class PhotoCanvas(QWidget):
             if self._hover:
                 self._paint_step_hint(painter)
         else:
-            painter.setPen(QColor("#aaaaaa"))
+            painter.setPen(QColor("#eba4a4" if self.warning else "#aaaaaa"))
             font = QFont("Segoe UI")
             font.setPixelSize(20)
             painter.setFont(font)
+            wrap = Qt.TextFlag.TextWrapAnywhere if self.warning else Qt.TextFlag.TextWordWrap
             painter.drawText(self.rect().adjusted(30, 30, -30, -30),
-                             Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.message)
+                             Qt.AlignmentFlag.AlignCenter | wrap, self.message)
 
     def _paint_step_hint(self, painter):
         # a quiet chevron inside the hovered edge of the photo
