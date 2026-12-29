@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from threading import Event
 
 from PySide6.QtCore import QObject, QPoint, QRunnable, QRect, QSize, Qt, QThreadPool, QTimer, QUrl, Signal
 from PySide6.QtGui import QActionGroup, QColor, QDesktopServices, QIcon, QImage, QKeyEvent, QPainter, QPen, QPixmap
@@ -184,6 +185,7 @@ class MainWindow(QMainWindow):
         self.metadata = {}
         self.bursts = {}
         self._metadata_task = None
+        self._metadata_cancel = Event()
         self._needs_metadata_rescan = False
         self._metadata_pool = QThreadPool(self)
         self._metadata_pool.setMaxThreadCount(1)
@@ -652,7 +654,7 @@ class MainWindow(QMainWindow):
             self.show()
 
     def choose_folder(self):
-        if self.busy:
+        if self.busy or (self.session and self.session.pending_id):
             return
         path = QFileDialog.getExistingDirectory(self, "Choose a shoot folder",
                                                str(self.session.root) if self.session else "")
@@ -660,16 +662,19 @@ class MainWindow(QMainWindow):
             self.open_folder(path)
 
     def open_folder(self, path: str | Path):
-        if self.busy:
-            return
-        if self.session and Path(path).resolve() == self.session.root:
-            self.refresh(self.current.key if self.current else self.session.view["key"])
-            self._load_metadata()
+        if self.busy or (self.session and self.session.pending_id):
             return
         write_xmp = self.preferences.write_xmp
-        self._run(lambda: ShootSession(path, write_xmp=write_xmp, export_picks=True,
-                                       palette_cache=self.color_profiles),
-                  "Opening shoot and journal…", "Shoot ready.", opening=True)
+        active = self.session
+
+        def open_or_rescan():
+            root = Path(path).resolve(strict=True)
+            if active is not None and root == active.root:
+                active.rescan()
+                return active
+            return ShootSession(root, write_xmp=write_xmp, export_picks=True, palette_cache=self.color_profiles)
+
+        self._run(open_or_rescan, "Opening shoot and journal…", "Shoot ready.", opening=True)
 
     def _set_xmp(self, enabled):
         if self.busy:
@@ -689,6 +694,8 @@ class MainWindow(QMainWindow):
         if self.import_dialog and self.import_dialog.isVisible():
             self.import_dialog.raise_()
             return
+        if self.import_dialog is not None:
+            self.import_dialog.deleteLater()
         self.import_dialog = ImportDialog(self.preferences.import_destination, self.session, self)
         self.import_dialog.completed.connect(self._import_completed)
         self.import_dialog.finished.connect(self._import_closed)
@@ -729,9 +736,15 @@ class MainWindow(QMainWindow):
         if error:
             self._show_error(error)
             return
+        if result is self.session:
+            self.feedback.setText(self._success)
+            self.refresh(self.current.key if self.current else self.session.view["key"], rescan=False)
+            self._load_metadata()
+            return
         if self.session:
             self.session.close()
         self.session = result
+        self.metadata, self.bursts = {}, {}
         self.pace = DecisionPace()
         self.decode_failures.clear()
         self.preview_photo = None
@@ -751,8 +764,8 @@ class MainWindow(QMainWindow):
             self._update_recent()
         except OSError:
             self.feedback.setText("Recent folder could not be saved. Check write permission for the app folder.")
-        self._load_metadata()
         self.refresh(resume_key, rescan=False)
+        self._load_metadata()
         self.start_first_button.setVisible(resumed)
         if resumed and self.current:
             self.notify(f"Resumed at {self.current.jpeg.stem} · round {1 if self.mode == 'cull' else 2}")
@@ -775,6 +788,8 @@ class MainWindow(QMainWindow):
         if not error and self._decision_count:
             self.pace.record(self._decision_count)
         self._decision_count = 0
+        rescan_metadata = self._needs_metadata_rescan
+        self._needs_metadata_rescan = False
         if self.compare:
             self.compare.setEnabled(True)
             if not error:
@@ -794,10 +809,9 @@ class MainWindow(QMainWindow):
         self.cache.discard_full_resolution()
         if self.session:
             self.mode = self.session.view["mode"]
-            if self._needs_metadata_rescan:
-                self._load_metadata()
-                self._needs_metadata_rescan = False
             self.refresh(self.session.view["key"], rescan=False)
+            if rescan_metadata:
+                self._load_metadata()
 
     def _show_error(self, error):
         from .errors import error_message
@@ -1035,7 +1049,7 @@ class MainWindow(QMainWindow):
             self._run(self.session.undo, "Undoing the last decision…", "Undone")
 
     def retry(self):
-        if self.session:
+        if self.session and not self.busy and not self.session.faulted:
             self._needs_metadata_rescan = True
             self._run(self.session.recover_pending, "Checking folder and interrupted operation…", "Folder refreshed")
 
@@ -1093,6 +1107,9 @@ class MainWindow(QMainWindow):
 
     def _confirm_burst(self, photos, selected):
         dialog = self.compare
+        if dialog is None or self.busy or not self.session or self.session.pending_id or self.session.faulted:
+            return
+
         def operation():
             self.session.decide_burst(photos, selected)
             return selected
@@ -1105,6 +1122,8 @@ class MainWindow(QMainWindow):
         if dialog and dialog.saved:
             self.jump_to(dialog.selected)
         self.compare = None
+        if dialog is not None:
+            dialog.deleteLater()
 
     def toggle_info(self):
         if not self.current:
@@ -1173,15 +1192,27 @@ class MainWindow(QMainWindow):
         self.canvas.position_overlays()
 
     def _load_metadata(self):
-        root, photos = self.session.root, self.session.all_photos()
+        self._metadata_cancel.set()
+        cancel = self._metadata_cancel = Event()
+        photos = self.session.all_photos()
         self.metadata, self.bursts = {}, {}
-        task = OperationTask(lambda: (root, {photo.key: read_metadata(photo.jpeg) for photo in photos}))
+        self._update_overlays()
+
+        def read_catalog():
+            metadata = {}
+            for photo in photos:
+                if cancel.is_set():
+                    break
+                metadata[photo.key] = read_metadata(photo.jpeg)
+            return cancel, metadata
+
+        task = OperationTask(read_catalog)
         task.signals.finished.connect(self._metadata_loaded)
         self._metadata_task = task
         self._metadata_pool.start(task)
 
     def _metadata_loaded(self, result, error):
-        if not error and self.session and result[0] == self.session.root:
+        if not error and result[0] is self._metadata_cancel and not self._metadata_cancel.is_set():
             self.metadata = result[1]
             self.bursts = burst_hints(self.metadata)
             self._update_overlays()
@@ -1335,6 +1366,8 @@ class MainWindow(QMainWindow):
             return
         if self.color_browser is not None:
             self.color_browser.reject()
+        self._resize_timer.stop()
+        self._metadata_cancel.set()
         self.cache.close()
         self.filmstrip.cache.close()
         self._metadata_pool.waitForDone()
