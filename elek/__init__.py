@@ -1,3 +1,3 @@
 """Elek: non-destructive photo culling."""
 
-__version__ = "1.6.1b1"
+__version__ = "1.6.1b2"
