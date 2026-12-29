@@ -7,6 +7,25 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
+@pytest.fixture(scope="session", autouse=True)
+def close_qt():
+    """Shut Qt down like the app does. Left to interpreter exit, it sometimes aborted after every test had passed."""
+    yield
+    import gc
+
+    from PySide6.QtCore import QCoreApplication, QEvent
+    app = QCoreApplication.instance()
+    if app is None:
+        return
+    for widget in getattr(app, "topLevelWidgets", list)():
+        widget.close()
+        widget.deleteLater()
+    app.processEvents()
+    app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    gc.collect()
+    app.shutdown()
+
+
 @pytest.fixture(autouse=True)
 def isolated_preferences(tmp_path, monkeypatch):
     # A user who has already chosen the arrow keys (Fast culling). First-launch tests point
