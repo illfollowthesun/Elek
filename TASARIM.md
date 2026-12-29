@@ -18,6 +18,25 @@ Bulgular `ORTAK_BEYIN/KITAPCIK/tasarim/elek/BRIEF.md` üzerinden ele alındı. A
 - 2. tur özetinde önceki seçim bildirimi süresi dolana kadar görünebiliyor. 2. turda da 2. tura geçiş düğmesi vurgulanıyor. Boş klasörde film şeridi açılabiliyor.
 - İçe aktarmanın ilerleme çubuğu 2 piksel yüksekliğinde. EXIF kutusu ve seri çekim rozeti fotoğrafın aynı köşesini kaplıyor.
 
+## Ana ekranlar
+
+Görüntüler 29 Aralık 2026'da düzeltmelerden sonra, görünmez pencerede ve üretilmiş fotoğraflarla alındı (`scripts/polish_capture.py`). İlk altısı 1440×960, yedincisi %125 ölçekte 1152×768 mantıksal piksel.
+
+| Ekran | Görüntü |
+| --- | --- |
+| Başlangıç | ![Başlangıç](docs/tasarim/start.png) |
+| 1. tur | ![1. tur](docs/tasarim/round1.png) |
+| 2. tur, edit seçimi | ![2. tur](docs/tasarim/round2.png) |
+| Seri karşılaştırma | ![Seri karşılaştırma](docs/tasarim/burst.png) |
+| 2. tur özeti | ![Özet](docs/tasarim/summary.png) |
+| Karttan içe aktarma | ![İçe aktarma](docs/tasarim/import.png) |
+| 2. tur, dar pencere | ![Dar pencere](docs/tasarim/round2-narrow.png) |
+
+## Ek görünüm notları
+
+- 1440 piksel genişlikte 2. turda fotoğraf araçları `More` menüsüne giriyor, çünkü `Edit pick` rozetiyle birlikte satıra sığmıyor. Kare numarası her desteklenen genişlikte okunuyor; 1024 pikselde ad soldan kısalıyor (`…_0001.JPG`).
+- Arayüz yalnızca İngilizce.
+
 ## Doğrulama
 
 Dar ve geniş karar satırı, geçersiz içe aktarma adı, uzun ve bozuk dosya adı ve pasif düğme kontrastı için Qt kontrolleri kullanıldı. Paket akışı ve sentetik performans ölçümleri çalışma klasöründeki `.tmp/elek-finish` altında saklanır. Windows çoklu monitör, gerçek SD kart ve Lightroom içindeki saha kontrolleri açık.
