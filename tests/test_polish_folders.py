@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QFontDatabase
+from PySide6.QtCore import QEvent, QPoint, Qt
+from PySide6.QtGui import QFontDatabase, QHelpEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel
 
@@ -179,6 +179,22 @@ def test_edit_pick_controls_keep_their_full_width(app, window, shoot, dimensions
     previous = window.previous_button.mapTo(window.controls, QPoint()).x()
     next_edge = window.next_button.mapTo(window.controls, QPoint(window.next_button.width(), 0)).x()
     assert abs((previous + next_edge) / 2 - window.controls.width() / 2) <= 2
+
+
+def test_filmstrip_reports_corrupt_thumbnail_and_preserves_full_name(app, window, shoot, monkeypatch):
+    name = "ZZZ_CORRUPT_" + "long_filename_" * 5 + ".JPG"
+    broken = shoot / name
+    broken.write_bytes(b"generated broken JPEG")
+    open_photos(app, window, shoot)
+    window.toggle_filmstrip()
+    strip = window.filmstrip
+    wait(app, lambda: bool(strip.cache.preview(broken, strip.thumbnail_size)[1]))
+    assert not strip.horizontalScrollBar().isVisible()
+    tips = []
+    monkeypatch.setattr("elek.widgets.QToolTip.showText", lambda _point, text, _widget: tips.append(text))
+    point = QPoint(2 * strip.item_width + 10, 10)
+    app.sendEvent(strip.viewport(), QHelpEvent(QEvent.Type.ToolTip, point, strip.viewport().mapToGlobal(point)))
+    assert tips and tips[0].startswith(f"{name}\nUnreadable:")
 
 
 def test_help_on_welcome_keeps_start_screen_and_recent_folders_accessible(app, window, tmp_path):

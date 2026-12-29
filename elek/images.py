@@ -108,12 +108,15 @@ class ImageCache(QObject):
                 max(1, bounds.width()), max(1, bounds.height()), bool(full_resolution))
 
     def get(self, path: Path, bounds: QSize) -> QImage:
+        return self.preview(path, bounds)[0]
+
+    def preview(self, path: Path, bounds: QSize) -> tuple[QImage, str]:
         try:
             key = self.key(path, bounds)
-        except OSError:
-            return QImage()
+        except OSError as error:
+            return QImage(), str(error)
         result = self.cache.get(key)
-        return result[0] if result else QImage()
+        return result if result is not None else (QImage(), "")
 
     def show(self, current: Path, neighbors: list[Path], bounds: QSize, full_resolution=False) -> None:
         try:

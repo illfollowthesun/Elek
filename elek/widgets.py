@@ -1,8 +1,8 @@
 """Neutral photo canvas, quiet overlays and a virtualized filmstrip."""
 
-from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt, QPropertyAnimation, QTimer, Signal
+from PySide6.QtCore import QEvent, QPointF, QRect, QRectF, QSize, Qt, QPropertyAnimation, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
-from PySide6.QtWidgets import QAbstractScrollArea, QGraphicsOpacityEffect, QLabel, QSizePolicy, QWidget
+from PySide6.QtWidgets import QAbstractScrollArea, QGraphicsOpacityEffect, QLabel, QSizePolicy, QToolTip, QWidget
 
 from .images import ImageCache
 
@@ -248,7 +248,7 @@ class Filmstrip(QAbstractScrollArea):
         super().__init__(parent)
         self.setFixedHeight(116)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setFrameShape(QAbstractScrollArea.Shape.NoFrame)
         self.items = ()
@@ -292,6 +292,9 @@ class Filmstrip(QAbstractScrollArea):
     def paintEvent(self, event):
         painter = QPainter(self.viewport())
         painter.fillRect(self.viewport().rect(), QColor("#1a1a1a"))
+        font = QFont("Segoe UI")
+        font.setPixelSize(12)
+        painter.setFont(font)
         offset = self.horizontalScrollBar().value()
         for index in self.visible_range():
             photo = self.items[index]
@@ -299,15 +302,28 @@ class Filmstrip(QAbstractScrollArea):
             card = QRect(x, 2, self.item_width - 8, 93)
             painter.setPen(QPen(self.edge_color(photo), 3 if photo.key == self.current_key else 1))
             painter.drawRoundedRect(card.adjusted(1, 1, -1, -1), 3, 3)
-            image = self.cache.get(photo.jpeg, self.thumbnail_size)
+            image, error = self.cache.preview(photo.jpeg, self.thumbnail_size)
             if not image.isNull():
                 size = image.size().scaled(self.thumbnail_size, Qt.AspectRatioMode.KeepAspectRatio)
                 painter.drawImage(QRectF(x + (card.width() - size.width()) / 2, 7, size.width(), size.height()), image)
+            elif error:
+                painter.setPen(QColor("#eba4a4"))
+                painter.drawText(card.adjusted(4, 4, -4, -20), Qt.AlignmentFlag.AlignCenter, "Unreadable")
             painter.setPen(QColor("#bbbbbb"))
-            font = QFont("Segoe UI")
-            font.setPixelSize(12)
-            painter.setFont(font)
-            painter.drawText(card.adjusted(5, 73, -3, -2), Qt.AlignmentFlag.AlignCenter, photo.jpeg.name)
+            name_rect = card.adjusted(5, 73, -3, -2)
+            name = painter.fontMetrics().elidedText(photo.jpeg.name, Qt.TextElideMode.ElideMiddle, name_rect.width())
+            painter.drawText(name_rect, Qt.AlignmentFlag.AlignCenter, name)
+
+    def viewportEvent(self, event):
+        if event.type() == QEvent.Type.ToolTip:
+            index = (event.pos().x() + self.horizontalScrollBar().value()) // self.item_width
+            if 0 <= index < len(self.items):
+                photo = self.items[index]
+                _, error = self.cache.preview(photo.jpeg, self.thumbnail_size)
+                tooltip = f"{photo.jpeg.name}\nUnreadable: {error}" if error else photo.jpeg.name
+                QToolTip.showText(event.globalPos(), tooltip, self.viewport())
+                return True
+        return super().viewportEvent(event)
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
