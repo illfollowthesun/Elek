@@ -242,6 +242,19 @@ def test_every_reject_shows_a_three_second_notice(app, window, shoot):
 
 # ── A3 click zones ────────────────────────────────────────────────────────────
 
+def test_modified_decision_keys_do_not_move_photos(app, window, shoot):
+    photos(shoot, 2)
+    open_ready(app, window, shoot)
+    for key, modifier in ((Qt.Key.Key_X, Qt.KeyboardModifier.ControlModifier),
+                          (Qt.Key.Key_Delete, Qt.KeyboardModifier.ShiftModifier),
+                          (Qt.Key.Key_Right, Qt.KeyboardModifier.ControlModifier)):
+        QTest.keyClick(window, key, modifier)
+        app.processEvents()
+        assert not window.busy and not window.session.stack
+    assert (shoot / "IMG_0001.JPG").exists()
+    assert not (shoot / KEPT).exists() and not (shoot / REJECTED).exists()
+
+
 def test_photo_thirds_step_and_double_click_zooms(app, window, shoot):
     photos(shoot, 3)
     open_ready(app, window, shoot)

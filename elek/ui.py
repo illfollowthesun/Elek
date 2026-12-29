@@ -1260,7 +1260,8 @@ class MainWindow(QMainWindow):
 
     def keyPressEvent(self, event: QKeyEvent):
         key = event.key()
-        if self.pages.currentWidget() is self.arrow_page and not event.isAutoRepeat():
+        modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        if self.pages.currentWidget() is self.arrow_page and not modifiers and not event.isAutoRepeat():
             choice = {Qt.Key.Key_1: "fast", Qt.Key.Key_2: "browse",
                       Qt.Key.Key_Return: "fast", Qt.Key.Key_Enter: "fast"}.get(key)
             if choice:
@@ -1278,14 +1279,17 @@ class MainWindow(QMainWindow):
                 self.showMaximized()
         elif key in (Qt.Key.Key_H, Qt.Key.Key_Question):
             self.toggle_help()
-        elif key == Qt.Key.Key_O and event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+        elif key == Qt.Key.Key_O and modifiers == Qt.KeyboardModifier.ControlModifier:
             self.choose_folder()
-        elif key == Qt.Key.Key_I and event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+        elif key == Qt.Key.Key_I and modifiers == Qt.KeyboardModifier.ControlModifier:
             self.choose_import()
-        elif (key == Qt.Key.Key_E and event.modifiers() & Qt.KeyboardModifier.ControlModifier
-              and event.modifiers() & Qt.KeyboardModifier.ShiftModifier):
+        elif (key == Qt.Key.Key_E and modifiers == (Qt.KeyboardModifier.ControlModifier
+                                                   | Qt.KeyboardModifier.ShiftModifier)):
             self.export_contact_sheet()
         elif self.busy or event.isAutoRepeat() or not self.session or self.session.pending_id or self.session.faulted:
+            return
+        elif modifiers and not (key == Qt.Key.Key_Z and modifiers == Qt.KeyboardModifier.ControlModifier):
+            super().keyPressEvent(event)
             return
         elif key == Qt.Key.Key_M:
             self.set_mode("edit" if self.mode == "cull" else "cull")

@@ -72,11 +72,14 @@ class BurstCompare(QDialog):
                                ("Return · Esc", self.reject)):
             control = QPushButton(text)
             control.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            control.setAutoDefault(False)
             control.setFixedHeight(34)
             control.setStyleSheet("font-size: 13px;")
             control.clicked.connect(callback)
             controls.addWidget(control, 1)
             self.buttons.append(control)
+        self.buttons[3].setObjectName("primary")
+        self.buttons[3].setStyleSheet("font-size: 13px; padding: 5px 8px;")
         self.buttons[3].setToolTip("Keep the selected frame and reject every other frame in this burst.")
         layout.addLayout(controls)
         self.timer = QTimer(self)
@@ -90,6 +93,8 @@ class BurstCompare(QDialog):
 
     def render_page(self):
         pages = (len(self.photos) + self.page_size - 1) // self.page_size
+        self.buttons[0].setEnabled(self.page > 0)
+        self.buttons[1].setEnabled(self.page + 1 < pages)
         self.heading.setWordWrap(True)
         self.heading.setText(f"Burst · {len(self.photos)} frames · Page {self.page + 1}/{pages}   |   "
                              "1–4 pick · Shift+Enter keep this, reject others · Esc back")
@@ -148,6 +153,7 @@ class BurstCompare(QDialog):
 
     def keyPressEvent(self, event):
         key = event.key()
+        modifiers = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
         if event.isAutoRepeat():
             return
         if Qt.Key.Key_1 <= key <= Qt.Key.Key_4 and not self.saved:
@@ -156,8 +162,10 @@ class BurstCompare(QDialog):
             if index < self.page_size and position < len(self.photos):
                 self.selected = self.photos[position].key
                 self.render_page()
-        elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
-            self.confirm()
+        elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            if modifiers == Qt.KeyboardModifier.ShiftModifier:
+                self.confirm()
+            event.accept()
         elif key == Qt.Key.Key_F:
             self.toggle_zoom()
         elif key in (Qt.Key.Key_Left, Qt.Key.Key_Right):

@@ -92,6 +92,9 @@ def test_compare_paging_selection_zoom_pan_and_confirmation(shoot):
         assert all(p.pan == dialog.panes[0].pan for p in dialog.panes)
         decisions = []
         dialog.committed.connect(lambda photos, key: decisions.append((len(photos), key)))
+        QTest.keyClick(dialog, Qt.Key.Key_Return)
+        QTest.keyClick(dialog, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier)
+        assert not decisions
         QTest.keyClick(dialog, Qt.Key.Key_Return, Qt.KeyboardModifier.ShiftModifier)
         assert decisions == [(6, "5")]
         QTest.keyClick(dialog, Qt.Key.Key_Escape)
