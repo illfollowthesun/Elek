@@ -151,3 +151,15 @@ def test_close_never_restarts_a_cancelled_current_decode(monkeypatch):
     # A queued result can arrive after the close handler finished waiting.
     cache._finished(key, QImage(), "cancelled")
     assert not restarted and not cache.inflight and cache.wanted is None
+
+
+def test_a_cancelled_neighbour_that_is_needed_again_is_reloaded():
+    cache = ImageCache()
+    started = []
+    cache.pool.start = lambda task, priority=0: started.append((task.key, priority))
+    current, neighbour = ("current",), ("neighbour",)
+    cache.desired, cache.wanted = {current, neighbour}, current
+    cache._finished(neighbour, QImage(), "cancelled")
+    assert started == [(neighbour, 0)] and neighbour in cache.inflight
+    cache._finished(("dropped",), QImage(), "cancelled")
+    assert len(started) == 1

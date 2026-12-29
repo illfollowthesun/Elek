@@ -148,12 +148,12 @@ class ImageCache(QObject):
     def _finished(self, key: tuple, image: QImage, error: str) -> None:
         self.inflight.pop(key, None)
         if error == "cancelled":
-            if key == self.wanted:
-                # A cancelled queued task can become current again before delivery.
+            if key in self.desired:
+                # A cancelled queued task, current or neighbour, can be needed again before delivery.
                 task = LoadTask(key)
                 task.signals.finished.connect(self._finished)
                 self.inflight[key] = task
-                self.pool.start(task, 1)
+                self.pool.start(task, 1 if key == self.wanted else 0)
             return
         if key in self.desired and image.sizeInBytes() <= self.byte_limit:
             previous = self.cache.pop(key, None)
