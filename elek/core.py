@@ -76,7 +76,7 @@ class Snapshot:
 
 
 def natural_key(value: str) -> list:
-    return [int(part) if part.isdigit() else part.casefold()
+    return [int(part) if part.isdecimal() else part.casefold()
             for part in re.split(r"(\d+)", value)]
 
 
@@ -84,14 +84,14 @@ def is_link(path: Path) -> bool:
     return path.is_symlink() or path.is_junction()
 
 
-def ignored_file_reason(path: Path) -> str | None:
+def ignored_file_reason(path: Path, info: os.stat_result | None = None) -> str | None:
     """Exclude metadata and Windows hidden/system files before pairing."""
     name = path.name.casefold()
     if name.startswith("._"):
         return "appledouble"
     if name in {"thumbs.db", "desktop.ini", ".ds_store"}:
         return "metadata"
-    attributes = getattr(path.stat(), "st_file_attributes", 0)
+    attributes = getattr(info if info is not None else path.stat(), "st_file_attributes", 0)
     if attributes & (stat.FILE_ATTRIBUTE_HIDDEN | stat.FILE_ATTRIBUTE_SYSTEM):
         return "hidden_system"
     return None
@@ -104,39 +104,45 @@ def pair_photos(folder: Path, state: str = "pending", *,
         return ()
     if is_link(folder) or not folder.is_dir():
         raise ConflictError(f"A regular folder is required: {folder}")
-    groups: dict[str, dict[str, list[Path]]] = {}
+    groups: dict[str, dict[str, list[tuple[Path, dict[str, int]]]]] = {}
     for path in folder.iterdir():
-        reason = ignored_file_reason(path)
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            continue  # An external removal raced the directory enumeration.
+        reason = ignored_file_reason(path, info)
         if reason:
-            if ignored is not None and path.is_file():
+            if ignored is not None and stat.S_ISREG(info.st_mode):
                 ignored[reason] = ignored.get(reason, 0) + 1
             continue
         extension = path.suffix.casefold()
         if extension not in RAW_EXTENSIONS | PREVIEW_EXTENSIONS:
             continue
-        if is_link(path):
+        if stat.S_ISLNK(info.st_mode) or getattr(info, "st_reparse_tag", 0) == stat.IO_REPARSE_TAG_MOUNT_POINT:
             raise ConflictError(f"Linked photos cannot be processed: {path.name}")
-        if not path.is_file():
+        if not stat.S_ISREG(info.st_mode):
             continue
         group = groups.setdefault(path.stem.casefold(), {"jpeg": [], "raw": []})
-        group["raw" if extension in RAW_EXTENSIONS else "jpeg"].append(path)
+        group["raw" if extension in RAW_EXTENSIONS else "jpeg"].append((path, _file_id(info)))
     photos = []
     for key, group in groups.items():
         if not group["jpeg"]:
             continue
         if len(group["jpeg"]) != 1 or len(group["raw"]) > 1:
             raise ConflictError(f"Multiple files have the same filename stem: {key}")
-        jpeg = group["jpeg"][0]
-        raw = group["raw"][0] if group["raw"] else None
-        paths = (jpeg, raw) if raw else (jpeg,)
-        photos.append(Photo(key, jpeg, raw, state, tuple(fingerprint(path) for path in paths)))
+        jpeg, jpeg_id = group["jpeg"][0]
+        raw, raw_id = group["raw"][0] if group["raw"] else (None, None)
+        photos.append(Photo(key, jpeg, raw, state, (jpeg_id, raw_id) if raw is not None else (jpeg_id,)))
     return tuple(sorted(photos, key=lambda photo: natural_key(photo.jpeg.name)))
 
 
 def fingerprint(path: Path) -> dict[str, int]:
-    stat = path.stat()
-    return {"size": stat.st_size, "mtime_ns": stat.st_mtime_ns,
-            "device": stat.st_dev, "inode": stat.st_ino}
+    return _file_id(path.stat())
+
+
+def _file_id(info: os.stat_result) -> dict[str, int]:
+    return {"size": info.st_size, "mtime_ns": info.st_mtime_ns,
+            "device": info.st_dev, "inode": info.st_ino}
 
 
 def same_file(path: Path, expected: dict) -> bool:
