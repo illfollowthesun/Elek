@@ -454,11 +454,20 @@ class MainWindow(QMainWindow):
         self.info_button.setToolTip("Photo information · I")
         self.strip_button = button("Filmstrip", self.toggle_filmstrip, "ghost")
         self.strip_button.setToolTip("Show / hide filmstrip · T")
-        info.addWidget(self.current_folder_button)
-        for control in (self.info_button, self.strip_button, self.zoom_button):
+        self.photo_tools = (self.current_folder_button, self.info_button, self.strip_button, self.zoom_button)
+        self.more_tools = button("More ▾", lambda: None, "ghost")
+        self.more_tools.hide()
+        menu = QMenu(self.more_tools)
+        self.more_tools.setMenu(menu)
+        self.tool_actions = {}
+        for control in self.photo_tools:
+            control.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
             info.addWidget(control)
-        for control in (self.current_folder_button, self.zoom_button, self.info_button, self.strip_button):
-            control.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+            action = menu.addAction(control.text())
+            action.setToolTip(control.toolTip())
+            action.triggered.connect(control.click)
+            self.tool_actions[control] = action
+        info.addWidget(self.more_tools)
         info.addStretch(1)
         # Undo + file info (left) · Previous / Next (middle) · decisions (right), see RowSide.
         self.undo_button = button("Undo  ·  Z", self.undo, "nav")
@@ -835,9 +844,8 @@ class MainWindow(QMainWindow):
             self.canvas.image = QImage()
             if photo:
                 self.filename.setText(photo.jpeg.name)
-                # whole names up to 220 px: the decision row gives up its free space before the name
+                # Use spare width up to 220 px while leaving room for the adjacent badges.
                 width = min(220, max(72, self.filename.fontMetrics().horizontalAdvance(photo.jpeg.name) + 4))
-                self.filename.setMinimumWidth(width)
                 self.filename.setMaximumWidth(width)
                 self.raw_badge.setText(f"{photo.jpeg.suffix[1:].upper()} + {photo.raw.suffix[1:].upper()}" if photo.raw
                                        else f"{photo.jpeg.suffix[1:].upper()} · No RAW")
@@ -934,6 +942,9 @@ class MainWindow(QMainWindow):
         self.strip_button.setEnabled(enabled)
         self.folders_button.setEnabled(self.session is not None and not self.busy)
         self.current_folder_button.setEnabled(has_photo)
+        for control, action in self.tool_actions.items():
+            action.setEnabled(control.isEnabled())
+        self.more_tools.setEnabled(any(action.isEnabled() for action in self.tool_actions.values()))
         for control in (self.kept_folder_button, self.rejected_folder_button, self.explorer_button):
             control.setEnabled(enabled)
         self.previous_button.setEnabled(has_photo and self.index > 0)
@@ -1035,8 +1046,17 @@ class MainWindow(QMainWindow):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if hasattr(self, "toast"):
+            self._layout_photo_tools()
             self._position_toast()
             self.canvas.position_overlays()
+
+    def _layout_photo_tools(self):
+        compact = self.width() < 1280
+        self.photo_info.layout().setSpacing(4 if compact else 7)
+        self.left_controls.layout().setSpacing(8 if compact else 12)
+        for control in self.photo_tools:
+            control.setVisible(not compact)
+        self.more_tools.setVisible(compact)
 
     def toggle_zoom(self):
         if not self.current or self.busy:

@@ -48,7 +48,7 @@ def check_gallery(window):
     ordered = [window.filename, window.raw_badge]
     if window.edit_badge.isVisible():
         ordered.append(window.edit_badge)
-    ordered += [window.current_folder_button, window.info_button, window.strip_button, window.zoom_button]
+    ordered.extend((window.more_tools,) if window.more_tools.isVisible() else window.photo_tools)
     for first, second in zip(ordered, ordered[1:]):
         assert first.geometry().right() < second.geometry().left(), (first.text(), second.text())
     # 1.6: Undo · file info | ← Previous / Next → | Reject / Keep, all the decision buttons' height

@@ -127,10 +127,13 @@ def test_folder_open_failure_has_actionable_error(app, window, shoot, monkeypatc
 def test_gallery_controls_and_help_fit_supported_window_sizes(app, window, shoot, dimensions):
     window.resize(*dimensions)
     open_photos(app, window, shoot)
-    controls = (window.filename, window.raw_badge, window.current_folder_button,
-                window.info_button, window.strip_button, window.zoom_button)
-    for first, second in zip(controls, controls[1:]):
-        assert first.geometry().right() <= second.geometry().left()
+    tools = (window.more_tools,) if window.more_tools.isVisible() else window.photo_tools
+    controls = (window.filename, window.raw_badge, *tools)
+    areas = [control.rect().translated(control.mapTo(window.controls, QPoint())) for control in controls]
+    for area in areas:
+        assert window.controls.rect().contains(area)
+    for index, area in enumerate(areas):
+        assert all(not area.intersects(other) for other in areas[index + 1:])
     assert window.canvas.height() >= 300
     QTest.keyClick(window, Qt.Key.Key_H)
     help_panel = window.canvas.help
@@ -151,8 +154,31 @@ def test_long_filename_keeps_extension_visible_and_controls_accessible(app, wind
     assert window.filename.toolTip() == f"{name}.JPG"
     assert QLabel.text(window.filename).endswith(".JPG")
     assert len(QLabel.text(window.filename)) < len(window.filename.text())
-    assert window.strip_button.geometry().right() < window.photo_info.width()
+    right_edge = window.more_tools.mapTo(window.controls, window.more_tools.rect().topRight())
+    assert window.controls.rect().contains(right_edge)
     assert window.keep_button.isEnabled() and window.current_folder_button.isEnabled()
+
+
+@pytest.mark.parametrize("dimensions", [(1024, 680), (1440, 900)])
+def test_edit_pick_controls_keep_their_full_width(app, window, shoot, dimensions):
+    window.resize(*dimensions)
+    open_photos(app, window, shoot)
+    window.decide(True)
+    wait(app, lambda: not window.busy)
+    window.set_mode("edit")
+    window.toggle_edit()
+    wait(app, lambda: not window.busy)
+    assert window.edit_badge.isVisible()
+    assert window.mark_button.text() == "Remove pick  ·  E"
+    tools = window.more_tools if dimensions[0] == 1024 else window.current_folder_button
+    for control in (tools, window.mark_button, window.summary_button):
+        assert control.isVisible() and control.width() >= control.sizeHint().width()
+        assert window.controls.rect().contains(control.rect().translated(control.mapTo(window.controls, QPoint())))
+    assert window.tool_actions[window.current_folder_button].isEnabled()
+    assert window.filename.geometry().right() < window.raw_badge.geometry().left()
+    previous = window.previous_button.mapTo(window.controls, QPoint()).x()
+    next_edge = window.next_button.mapTo(window.controls, QPoint(window.next_button.width(), 0)).x()
+    assert abs((previous + next_edge) / 2 - window.controls.width() / 2) <= 2
 
 
 def test_help_on_welcome_keeps_start_screen_and_recent_folders_accessible(app, window, tmp_path):
