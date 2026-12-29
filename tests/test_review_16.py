@@ -348,7 +348,8 @@ def test_import_shows_the_folder_it_will_create_and_size_progress(app, window, m
     dialog.name.setText("club")
     assert dialog.folder_preview.text() == f"Creates  {date.today().isoformat()}_club"
     dialog.name.setText("a/b")
-    assert "cannot contain" in dialog.folder_preview.text()
+    assert "Windows filename symbols" in dialog.status.text()
+    assert not dialog.start_button.isEnabled()
     dialog.started = time.monotonic() - 20
     dialog.update_bytes(400_000_000, 1_200_000_000)
     dialog.update_progress(142, 380, "IMG_0142.CR3")

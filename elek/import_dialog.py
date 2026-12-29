@@ -12,6 +12,9 @@ from PySide6.QtWidgets import (QDialog, QFileDialog, QFormLayout, QHBoxLayout, Q
 from . import importer
 from .importer import import_folder
 
+IMPORT_HINT = "Creates YYYY-MM-DD_<name> in the destination root. Nested card folders are scanned."
+INVALID_NAME = "Use up to 80 characters without Windows filename symbols or a trailing dot."
+
 
 def short_path(path):
     """E:\\…\\DCIM\\100CANON: the drive and the last two folders."""
@@ -88,6 +91,7 @@ class ImportDialog(QDialog):
         self.resize(760, 380)
         self.bytes = (0, 0)
         self.started = None
+        self.invalid_name = False
         layout = QVBoxLayout(self)
         title = QLabel("Copy from your card. Verify every file.")
         title.setStyleSheet("font-size: 20px; font-weight: 600;")
@@ -117,11 +121,9 @@ class ImportDialog(QDialog):
         self.folder_preview.setObjectName("muted")
         self.folder_preview.setTextFormat(Qt.TextFormat.PlainText)
         fields.addRow("", self.folder_preview)
-        self.name.textChanged.connect(self.update_preview)
-        self.update_preview()
         layout.addLayout(fields)
         self.find_cards()
-        self.status = QLabel("Creates YYYY-MM-DD_<name> in the destination root. Nested card folders are scanned.")
+        self.status = QLabel(IMPORT_HINT)
         self.status.setWordWrap(True)
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         layout.addWidget(self.status)
@@ -136,7 +138,11 @@ class ImportDialog(QDialog):
         actions.addWidget(self.start_button)
         actions.addWidget(self.cancel_button)
         layout.addLayout(actions)
+        self.name.textChanged.connect(self.update_preview)
+        self.source.textChanged.connect(self.update_start_enabled)
+        self.destination.textChanged.connect(self.update_start_enabled)
         self.set_copying(False)
+        self.update_preview()
         self.pool = QThreadPool(self)
         self.pool.setMaxThreadCount(1)
 
@@ -153,18 +159,32 @@ class ImportDialog(QDialog):
             choose.setToolTip(str(folder))
             choose.clicked.connect(lambda checked=False, value=folder: self.source.setText(str(value)))
             self.cards.addWidget(choose)
+            self.browse_buttons.append(choose)
         self.cards.addStretch(1)
         if not self.source.text():
             self.source.setText(str(found[0]))
 
     def update_preview(self):
-        name = self.name.text()
-        if not name.strip():
+        name = self.name.text().strip()
+        invalid = bool(name) and not importer.valid_shoot_name(name)
+        if not name:
             self.folder_preview.setText("Creates YYYY-MM-DD_<name>")
-        elif importer.valid_shoot_name(name):
-            self.folder_preview.setText(f"Creates  {importer.shoot_folder_name(name)}")
+        elif invalid:
+            self.folder_preview.clear()
+            self.status.setText(INVALID_NAME)
         else:
-            self.folder_preview.setText('A shoot name cannot contain \\ / : * ? " < > |')
+            self.folder_preview.setText(f"Creates  {importer.shoot_folder_name(name)}")
+        if invalid != self.invalid_name:
+            self.status.setStyleSheet("color: #eba4a4;" if invalid else "")
+            if not invalid:
+                self.status.setText(IMPORT_HINT)
+        self.invalid_name = invalid
+        self.update_start_enabled()
+
+    def update_start_enabled(self):
+        self.start_button.setEnabled(not self.running and bool(self.source.text().strip())
+                                     and bool(self.destination.text().strip())
+                                     and importer.valid_shoot_name(self.name.text()))
 
     def browse(self, field):
         folder = QFileDialog.getExistingDirectory(self, "Choose folder", field.text())
@@ -175,6 +195,7 @@ class ImportDialog(QDialog):
         self.running = copying
         for control in (self.source, self.destination, self.name, self.start_button, *self.browse_buttons):
             control.setEnabled(not copying)
+        self.update_start_enabled()
         for control, primary in ((self.start_button, not copying), (self.cancel_button, copying)):
             control.setObjectName("primary" if primary else "")
             control.setAutoDefault(False)
@@ -191,7 +212,12 @@ class ImportDialog(QDialog):
         if not all(field.text().strip() for field in (self.source, self.destination, self.name)):
             self.status.setText("Choose a source, destination root and shoot name.")
             return
+        if not importer.valid_shoot_name(self.name.text()):
+            self.update_preview()
+            return
         self.set_copying(True)
+        self.bytes = (0, 0)
+        self.cancel_button.setText("Cancel")
         self.status.setText("Scanning source files…")
         self.progress.setRange(0, 0)
         self.task = ImportTask(self.source.text(), self.destination.text(), self.name.text(), self.session)

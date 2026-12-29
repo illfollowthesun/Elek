@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
+from elek.import_dialog import ImportDialog
 from elek.preferences import Preferences
 from elek.ui import MainWindow
 
@@ -84,3 +85,28 @@ def test_cancel_dialog_is_cooperative_and_keeps_source(tmp_path):
         wait(app, lambda: not window.busy)
     finally:
         window.close()
+
+
+def test_invalid_import_name_cannot_start_from_button_enter_or_direct_call(tmp_path, monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    monkeypatch.setattr("elek.importer.card_folders", lambda: [])
+    dialog = ImportDialog()
+    dialog.show()
+    try:
+        dialog.source.setText(str(tmp_path / "card"))
+        dialog.destination.setText(str(tmp_path))
+        for name in ("bad/name:*?", "ends.", "a" * 81):
+            dialog.name.setText(name)
+            assert not dialog.start_button.isEnabled()
+            QTest.keyClick(dialog.name, Qt.Key.Key_Return)
+            dialog.start()
+            assert dialog.task is None and not dialog.running
+            assert "80 characters" in dialog.status.text()
+        dialog.name.setText("valid shoot")
+        assert dialog.start_button.isEnabled()
+        assert dialog.folder_preview.text().endswith("_valid shoot")
+        assert not dialog.status.styleSheet()
+        assert not list(tmp_path.glob("*-*-*_*"))
+    finally:
+        dialog.close()
+        app.processEvents()
