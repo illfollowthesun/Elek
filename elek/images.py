@@ -105,7 +105,7 @@ class ImageCache(QObject):
     def key(path: Path, bounds: QSize, full_resolution=False) -> tuple:
         stat = path.stat()
         return (str(path), stat.st_size, stat.st_mtime_ns,
-                max(1, bounds.width()), max(1, bounds.height()), bool(full_resolution))
+                max(1, bounds.width()), max(1, bounds.height()), bool(full_resolution), stat.st_dev, stat.st_ino)
 
     def get(self, path: Path, bounds: QSize) -> QImage:
         return self.preview(path, bounds)[0]
@@ -124,8 +124,7 @@ class ImageCache(QObject):
         except OSError as error:
             self.wanted = None
             self.loaded.emit(str(current), QImage(), str(error))
-            return
-        keys = [self.wanted]
+        keys = [self.wanted] if self.wanted is not None else []
         for path in neighbors:
             try:
                 keys.append(self.key(path, bounds))
