@@ -24,6 +24,20 @@ Bulgular `ORTAK_BEYIN/KITAPCIK/tasarim/elek/BRIEF.md` üzerinden ele alındı. A
 - `G` bütün fotoğrafları tek sayfada gösterir. Orada karar verilemez.
 - Tutulan kare tik, elenen kare çarpı taşır. Zemin nötr gri kaldı.
 
+## Düğme yerleri ve hafif Y2K (1.6.1b5)
+
+Yerler üç pencere boyutunda (1024×680, 1440×900, 1920×1040) ölçüldü. Sayılar mantıksal piksel, 1440×900 için.
+
+| Ölçü | 1.6.1b4 | 1.6.1b5 |
+| --- | --- | --- |
+| Karar düğmesinin fotoğrafın ortasına göre yüksekliği | 250 aşağıda | 8 yukarıda |
+| `Keep` ile `Reject` arası boşluk | 8 | 16 |
+| 1. turdan 2. tura geçince düğmenin kayması | 41 | 0 |
+| 2. turda `Undo` düğmesine uzaklık (merkezden merkeze) | 98 | 65 |
+
+- Sütun üç gruba ayrıldı: üstte karenin kimliği, ortada karar ve `Undo`, altta gezinme.
+- Y2K payı küçük: gümüş tuşlar ve kare numarası için küçük ekran. Fotoğrafın yanındaki bütün yüzeyler nötr gri; tek renk, önceden de olan kehribar numara.
+
 ## Açık görünüm bulguları
 
 - EXIF kutusu ve seri çekim rozeti fotoğrafın aynı köşesini kaplıyor.
