@@ -18,14 +18,19 @@ Bulgular `ORTAK_BEYIN/KITAPCIK/tasarim/elek/BRIEF.md` üzerinden ele alındı. A
 - 2. tur özetinde eski seçim bildirimi kalmıyor; birincil düğme `Open 02_edit in Explorer`.
 - İlerleme çubuğu 6 piksel ve yuvarlak köşeli.
 
+## Yeni yerleşim (1.6.1b4)
+
+- Emir'in seçimi: normalde yalnız fotoğraf ve yanında dar bir karar sütunu (228 piksel). Film şeridi (`T`), bilgi (`I`) ve %100 (`F`) `More` menüsünde, kapalı başlar.
+- `G` bütün fotoğrafları tek sayfada gösterir. Orada karar verilemez.
+- Tutulan kare tik, elenen kare çarpı taşır. Zemin nötr gri kaldı.
+
 ## Açık görünüm bulguları
 
-- Üstte aktif tur sekmesinin vurgusu zayıf.
 - EXIF kutusu ve seri çekim rozeti fotoğrafın aynı köşesini kaplıyor.
 
 ## Ana ekranlar
 
-Görüntüler 30 Aralık 2026'da düzeltmelerden sonra, görünmez pencerede ve üretilmiş fotoğraflarla alındı (`scripts/polish_capture.py`). İlk altısı 1440×960, yedincisi %125 ölçekte 1152×768 mantıksal piksel.
+Görüntüler 30 Aralık 2026'da düzeltmelerden sonra, görünmez pencerede ve üretilmiş fotoğraflarla alındı (`scripts/polish_capture.py`). Hepsi 1440×960.
 
 | Ekran | Görüntü |
 | --- | --- |
@@ -35,11 +40,11 @@ Görüntüler 30 Aralık 2026'da düzeltmelerden sonra, görünmez pencerede ve 
 | Seri karşılaştırma | ![Seri karşılaştırma](docs/tasarim/burst.png) |
 | 2. tur özeti | ![Özet](docs/tasarim/summary.png) |
 | Karttan içe aktarma | ![İçe aktarma](docs/tasarim/import.png) |
-| 2. tur, dar pencere | ![Dar pencere](docs/tasarim/round2-narrow.png) |
+| Film şeridi açık | ![Film şeridi](docs/tasarim/filmstrip.png) |
+| Tüm fotoğraflar | ![Tüm fotoğraflar](docs/tasarim/all.png) |
 
 ## Ek görünüm notları
 
-- 1440 piksel genişlikte 2. turda fotoğraf araçları `More` menüsüne giriyor, çünkü `Edit pick` rozetiyle birlikte satıra sığmıyor. Kare numarası her desteklenen genişlikte okunuyor; 1024 pikselde ad soldan kısalıyor (`…_0001.JPG`).
 - Arayüz yalnızca İngilizce.
 
 ## Doğrulama
