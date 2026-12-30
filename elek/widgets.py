@@ -1,7 +1,7 @@
 """Neutral photo canvas, quiet overlays and a virtualized filmstrip."""
 
 from PySide6.QtCore import QEvent, QPointF, QRect, QRectF, QSize, Qt, QPropertyAnimation, QTimer, Signal
-from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QIcon, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QAbstractScrollArea, QGraphicsOpacityEffect, QLabel, QSizePolicy, QToolTip, QWidget
 
 from .images import ImageCache
@@ -242,6 +242,73 @@ class PhotoCanvas(QWidget):
             self.setCursor(Qt.CursorShape.OpenHandCursor)
 
 
+def paint_mark(painter, state, rect, color, width=3.0):
+    """A grease-pencil mark: a tick for kept, a cross for rejected."""
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(QPen(QColor(color), width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    x, y, w, h = rect.x(), rect.y(), rect.width(), rect.height()
+    if state == "kept":
+        painter.drawPolyline([QPointF(x + w * .12, y + h * .55), QPointF(x + w * .4, y + h * .85), QPointF(x + w * .9, y + h * .15)])
+    elif state == "rejected":
+        painter.drawLine(QPointF(x + w * .1, y + h * .12), QPointF(x + w * .9, y + h * .88))
+        painter.drawLine(QPointF(x + w * .9, y + h * .12), QPointF(x + w * .1, y + h * .88))
+    painter.restore()
+
+
+def mark_icon(state, color):
+    pixmap = QPixmap(36, 36)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    paint_mark(painter, state, QRectF(4, 4, 28, 28), color, 5)
+    painter.end()
+    return QIcon(pixmap)
+
+
+def paint_photo(painter, cache, photo, area, edge):
+    """One small photo with its decision: rejected ones fade under a cross, kept ones carry a tick."""
+    image, error = cache.preview(photo.jpeg, area.size())
+    target = QRectF(area)
+    if not image.isNull():
+        size = image.size().scaled(area.size(), Qt.AspectRatioMode.KeepAspectRatio)
+        target = QRectF(area.x() + (area.width() - size.width()) / 2, area.y() + (area.height() - size.height()) / 2,
+                        size.width(), size.height())
+        painter.setOpacity(.45 if photo.state == "rejected" else 1)
+        painter.drawImage(target, image)
+        painter.setOpacity(1)
+    elif error:
+        painter.setPen(QColor("#eba4a4"))
+        painter.drawText(area, Qt.AlignmentFlag.AlignCenter, "Unreadable")
+    if photo.state == "rejected":
+        paint_mark(painter, "rejected", target.adjusted(6, 6, -6, -6), "#dc7a60")
+    elif photo.state == "kept":
+        corner = QRectF(target.right() - 27, target.bottom() - 25, 22, 20)
+        painter.fillRect(corner.adjusted(-4, -3, 5, 5), QColor(20, 20, 20, 190))
+        paint_mark(painter, "kept", corner, edge if edge.name() == "#b1a0d0" else "#ffffff")
+
+
+class SieveStrip(QWidget):
+    """The start screen's one picture: a strip of frames, most crossed out, a few kept."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFixedHeight(66)
+        self.setAccessibleName("A film strip with most frames crossed out and a few kept")
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), QColor("#101010"))
+        states = "rkrrkrkrrrk-"
+        gap, width = 7, (self.width() - 20 - 7 * 11) / 12
+        for index, state in enumerate(states):
+            frame = QRectF(10 + index * (width + gap), 9, width, 48)
+            painter.fillRect(frame, QColor("#d8d8d8" if state == "k" else "#2b2b2b"))
+            if state == "k":
+                paint_mark(painter, "kept", QRectF(frame.center().x() - 13, frame.center().y() - 11, 26, 22), "#1a1a1a")
+            elif state == "r":
+                paint_mark(painter, "rejected", frame.adjusted(5, 4, -5, -4), "#dc7a60")
+
+
 class Filmstrip(QAbstractScrollArea):
     activated = Signal(str)
     item_width = 132
@@ -249,7 +316,7 @@ class Filmstrip(QAbstractScrollArea):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setFixedHeight(116)
+        self.setFixedHeight(120)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -306,18 +373,13 @@ class Filmstrip(QAbstractScrollArea):
         for index in self.visible_range():
             photo = self.items[index]
             x = index * self.item_width - offset + 4
-            card = QRect(x, 2, self.item_width - 8, 93)
-            painter.setPen(QPen(self.edge_color(photo), 3 if photo.key == self.current_key else 1))
-            painter.drawRoundedRect(card.adjusted(1, 1, -1, -1), 3, 3)
-            image, error = self.cache.preview(photo.jpeg, self.thumbnail_size)
-            if not image.isNull():
-                size = image.size().scaled(self.thumbnail_size, Qt.AspectRatioMode.KeepAspectRatio)
-                painter.drawImage(QRectF(x + (card.width() - size.width()) / 2, 7, size.width(), size.height()), image)
-            elif error:
-                painter.setPen(QColor("#eba4a4"))
-                painter.drawText(card.adjusted(4, 4, -4, -20), Qt.AlignmentFlag.AlignCenter, "Unreadable")
+            card = QRect(x, 2, self.item_width - 8, 104)
+            if photo.key == self.current_key:
+                painter.setPen(QPen(QColor("#d9ab52"), 3))
+                painter.drawRoundedRect(card.adjusted(1, 1, -1, -1), 3, 3)
+            paint_photo(painter, self.cache, photo, QRect(x + 4, 7, *self.thumbnail_size.toTuple()), self.edge_color(photo))
             painter.setPen(QColor("#bbbbbb"))
-            name_rect = card.adjusted(5, 73, -3, -2)
+            name_rect = card.adjusted(5, 82, -5, -4)
             name = painter.fontMetrics().elidedText(photo.jpeg.name, Qt.TextElideMode.ElideMiddle, name_rect.width())
             painter.drawText(name_rect, Qt.AlignmentFlag.AlignCenter, name)
 
@@ -347,3 +409,103 @@ class Filmstrip(QAbstractScrollArea):
     def showEvent(self, event):
         super().showEvent(event)
         self._sync_scroll()
+
+
+class PhotoGrid(QAbstractScrollArea):
+    """Every photo of the shoot on one page, only when asked for. A click or Enter opens one."""
+
+    activated = Signal(str)
+    cell = QSize(208, 172)
+    thumbnail_size = QSize(192, 128)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setFrameShape(QAbstractScrollArea.Shape.NoFrame)
+        self.items = ()
+        self.index = 0
+        self.edits = set()
+        self.cache = ImageCache(self, byte_limit=32 * 1024 * 1024)
+        self.cache.decoded.connect(lambda _: self.viewport().update())
+        self.verticalScrollBar().valueChanged.connect(self.request_visible)
+
+    @property
+    def columns(self):
+        return max(1, self.viewport().width() // self.cell.width())
+
+    def set_items(self, items, current_key, edits):
+        self.items, self.edits = items, set(edits)
+        self.index = next((i for i, photo in enumerate(items) if photo.key == current_key), 0)
+        self._sync()
+
+    def cell_rect(self, index):
+        margin = (self.viewport().width() - self.columns * self.cell.width()) // 2
+        row, column = divmod(index, self.columns)
+        return QRect(margin + column * self.cell.width(), row * self.cell.height() - self.verticalScrollBar().value(),
+                     self.cell.width(), self.cell.height())
+
+    def _sync(self):
+        rows = -(-len(self.items) // self.columns)
+        bar = self.verticalScrollBar()
+        bar.setSingleStep(self.cell.height() // 2)
+        bar.setPageStep(self.viewport().height())
+        bar.setRange(0, max(0, rows * self.cell.height() - self.viewport().height()))
+        top = self.index // self.columns * self.cell.height()
+        if top < bar.value():
+            bar.setValue(top)
+        elif top + self.cell.height() > bar.value() + self.viewport().height():
+            bar.setValue(top + self.cell.height() - self.viewport().height())
+        self.request_visible()
+
+    def visible_range(self):
+        first = self.verticalScrollBar().value() // self.cell.height() * self.columns
+        shown = (self.viewport().height() // self.cell.height() + 2) * self.columns
+        return range(first, min(len(self.items), first + shown))
+
+    def request_visible(self):
+        if self.isVisible():
+            paths = [self.items[index].jpeg for index in self.visible_range()]
+            if paths:
+                self.cache.show(paths[0], paths[1:], self.thumbnail_size)
+        self.viewport().update()
+
+    def key(self, key):
+        step = {Qt.Key.Key_Left: -1, Qt.Key.Key_Right: 1, Qt.Key.Key_Up: -self.columns, Qt.Key.Key_Down: self.columns}.get(key)
+        if step is not None and 0 <= self.index + step < len(self.items):
+            self.index += step
+            self._sync()
+        elif key in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self.items:
+            self.activated.emit(self.items[self.index].key)
+
+    def paintEvent(self, event):
+        painter = QPainter(self.viewport())
+        painter.fillRect(self.viewport().rect(), QColor("#1a1a1a"))
+        font = QFont("Segoe UI")
+        font.setPixelSize(12)
+        painter.setFont(font)
+        for index in self.visible_range():
+            photo, cell = self.items[index], self.cell_rect(index)
+            area = QRect(cell.x() + 8, cell.y() + 8, *self.thumbnail_size.toTuple())
+            if index == self.index:
+                painter.setPen(QPen(QColor("#d9ab52"), 3))
+                painter.drawRoundedRect(area.adjusted(-4, -4, 4, 4), 3, 3)
+            paint_photo(painter, self.cache, photo, area, QColor("#b1a0d0" if photo.key in self.edits else "#ffffff"))
+            painter.setPen(QColor("#bbbbbb"))
+            name = painter.fontMetrics().elidedText(photo.jpeg.name, Qt.TextElideMode.ElideMiddle, area.width())
+            painter.drawText(QRect(area.x(), area.bottom() + 6, area.width(), 18), Qt.AlignmentFlag.AlignCenter, name)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            for index in self.visible_range():
+                if self.cell_rect(index).contains(event.position().toPoint()):
+                    self.activated.emit(self.items[index].key)
+                    return
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._sync()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._sync()

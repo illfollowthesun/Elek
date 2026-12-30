@@ -127,8 +127,8 @@ def test_folder_open_failure_has_actionable_error(app, window, shoot, monkeypatc
 def test_gallery_controls_and_help_fit_supported_window_sizes(app, window, shoot, dimensions):
     window.resize(*dimensions)
     open_photos(app, window, shoot)
-    tools = (window.more_tools,) if window.more_tools.isVisible() else window.photo_tools
-    controls = (window.filename, window.raw_badge, *tools)
+    controls = (window.frame_number, window.filename, window.raw_badge, window.counter, window.reject_button, window.keep_button,
+                window.undo_button, window.previous_button, window.next_button, window.grid_button, window.more_tools)
     areas = [control.rect().translated(control.mapTo(window.controls, QPoint())) for control in controls]
     for area in areas:
         assert window.controls.rect().contains(area)
@@ -154,8 +154,7 @@ def test_long_filename_keeps_extension_visible_and_controls_accessible(app, wind
     assert window.filename.toolTip() == f"{name}.JPG"
     assert QLabel.text(window.filename).endswith(".JPG")
     assert len(QLabel.text(window.filename)) < len(window.filename.text())
-    right_edge = window.more_tools.mapTo(window.controls, window.more_tools.rect().topRight())
-    assert window.controls.rect().contains(right_edge)
+    assert window.filename.width() <= window.controls.width() == 228
     assert window.keep_button.isEnabled() and window.current_folder_button.isEnabled()
 
 
@@ -170,15 +169,11 @@ def test_edit_pick_controls_keep_their_full_width(app, window, shoot, dimensions
     wait(app, lambda: not window.busy)
     assert window.edit_badge.isVisible()
     assert window.mark_button.text() == "Remove pick  ·  E"
-    tools = window.more_tools if window.more_tools.isVisible() else window.current_folder_button
-    for control in (tools, window.mark_button, window.summary_button):
+    for control in (window.more_tools, window.mark_button, window.summary_button):
         assert control.isVisible() and control.width() >= control.sizeHint().width()
         assert window.controls.rect().contains(control.rect().translated(control.mapTo(window.controls, QPoint())))
     assert window.tool_actions[window.current_folder_button].isEnabled()
-    assert window.filename.geometry().right() < window.raw_badge.geometry().left()
-    previous = window.previous_button.mapTo(window.controls, QPoint()).x()
-    next_edge = window.next_button.mapTo(window.controls, QPoint(window.next_button.width(), 0)).x()
-    assert abs((previous + next_edge) / 2 - window.controls.width() / 2) <= 2
+    assert window.mark_button.mapTo(window.controls, QPoint()).x() == 0 and window.mark_button.width() == window.controls.width()
 
 
 def test_filmstrip_reports_corrupt_thumbnail_and_preserves_full_name(app, window, shoot, monkeypatch):
@@ -248,6 +243,51 @@ def test_camera_filename_is_shown_whole_with_an_edit_pick(app, window, shoot, si
     window.toggle_edit()
     wait(app, lambda: not window.busy and window.edit_badge.isVisible())
     app.processEvents()
-    shown = QLabel.text(window.filename)
-    # At the minimum width the row is a few pixels short: the frame number must survive.
-    assert shown.endswith("0001.JPG") if size[0] == 1024 else shown == "IMG_0001.JPG"
+    assert QLabel.text(window.filename) == "IMG_0001.JPG" and window.frame_number.text() == "0001"
+
+
+def test_the_photo_gets_the_room_and_extras_appear_only_when_asked(app, window, shoot):
+    window.resize(1440, 900)
+    open_photos(app, window, shoot)
+    assert not window.filmstrip.isVisible() and not window.grid_open and not window.canvas.info.isVisible()
+    assert not any(tool.isVisible() for tool in window.photo_tools)
+    assert window.canvas.height() >= 760 and window.canvas.width() >= 1140
+
+
+def test_all_photos_opens_on_g_marks_decisions_and_opens_a_photo(app, window, shoot):
+    open_photos(app, window, shoot)
+    window.toggle_filmstrip()
+    window.decide(True)
+    wait(app, lambda: not window.busy)
+    states = {photo.key: photo.state for photo in window.session.all_photos()}
+    QTest.keyClick(window, Qt.Key.Key_G)
+    assert window.grid_open and window.controls.isHidden() and not window.filmstrip.isVisible()
+    assert [photo.key for photo in window.grid.items] == list(states)
+    wait(app, lambda: bool(window.grid.cache.cache))
+    # Arrows only move the frame here: nothing is decided while the photo is not open.
+    window.grid.index = 0
+    QTest.keyClick(window, Qt.Key.Key_Right)
+    QTest.keyClick(window, Qt.Key.Key_X)
+    assert window.grid.index == 1 and {photo.key: photo.state for photo in window.session.all_photos()} == states
+    chosen = window.grid.items[1].key
+    QTest.keyClick(window, Qt.Key.Key_Return)
+    assert not window.grid_open and window.current.key == chosen and window.controls.isVisible() and window.filmstrip.isVisible()
+    window.grid_button.click()
+    assert window.grid_open
+    area = window.grid.cell_rect(0)
+    QTest.mouseClick(window.grid.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, area.center())
+    assert not window.grid_open and window.current.key == window.grid.items[0].key
+    QTest.keyClick(window, Qt.Key.Key_G)
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    assert not window.grid_open and window.current.key == window.grid.items[0].key
+
+
+def test_all_photos_scrolls_and_loads_only_what_is_on_screen(app, window, shoot):
+    window.resize(1024, 680)
+    open_photos(app, window, shoot, tuple(f"IMG_{index:04d}" for index in range(60)))
+    window.toggle_grid()
+    app.processEvents()
+    grid = window.grid
+    assert grid.verticalScrollBar().maximum() > 0 and len(grid.visible_range()) < 60
+    grid.verticalScrollBar().setValue(grid.verticalScrollBar().maximum())
+    assert grid.visible_range()[-1] == 59 and grid.viewport().rect().contains(grid.cell_rect(59))

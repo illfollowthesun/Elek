@@ -25,43 +25,36 @@ def check_header(window):
 
 
 def check_start(window):
-    sizes = []
-    for card in window.step_cards:
-        body = card.findChildren(QLabel)[-1]
-        # TextWordWrap = 0x1000; calculate the complete two-line body rectangle.
-        needed = body.fontMetrics().boundingRect(QRect(0, 0, body.contentsRect().width(), 10000), 0x1000, body.text())
-        assert body.height() >= needed.height(), (body.text(), body.size(), needed)
-        assert card.rect().contains(body.geometry()), body.text()
-        sizes.append({"card_height": card.height(), "body_height": body.height(), "needed": needed.height()})
-    return {**check_header(window), "cards": sizes}
+    page = window.pages.widget(0)
+    assert page.horizontalScrollBar().maximum() == 0 and window.sieve.isVisible() and not window.rounds.isVisible()
+    assert window.start_button.height() < 60 and abs(window.start_import_button.height() - window.start_button.height()) <= 4
+    return {**check_header(window), "content_width": window.welcome_content.width()}
 
 
-def row_span(window, widget):
-    """Left / right edge of a photo control in the decision row's coordinates."""
-    left = widget.mapTo(window.controls, QPoint(0, 0)).x()
-    return left, left + widget.width() - 1
+def rail_rect(window, widget):
+    """A control's rectangle in the coordinates of the column beside the photo."""
+    return QRect(widget.mapTo(window.controls, QPoint(0, 0)), widget.size())
 
 
 def check_gallery(window):
-    assert window.controls.isAncestorOf(window.photo_info)
-    assert window.controls.height() <= 54
-    ordered = [window.filename, window.raw_badge]
+    assert window.controls.isAncestorOf(window.photo_info) and window.controls.width() == 228
+    # The photo owns the rest of the window; every control stands whole in the column beside it, none over another.
+    assert window.viewer.geometry().right() < window.controls.geometry().left()
+    keeping = window.keep_button.isVisible()
+    shown = [window.frame_number, window.filename, window.raw_badge, window.counter,
+             *((window.reject_button, window.keep_button) if keeping else (window.mark_button, window.summary_button)),
+             window.undo_button, window.previous_button, window.next_button, window.grid_button, window.more_tools]
     if window.edit_badge.isVisible():
-        ordered.append(window.edit_badge)
-    ordered.extend((window.more_tools,) if window.more_tools.isVisible() else window.photo_tools)
-    for first, second in zip(ordered, ordered[1:]):
-        assert first.geometry().right() < second.geometry().left(), (first.text(), second.text())
-    # 1.6: Undo · file info | ← Previous / Next → | Reject / Keep, all the decision buttons' height
-    row = [window.undo_button, window.photo_info, window.previous_button, window.next_button]
-    row += [window.reject_button, window.keep_button] if window.keep_button.isVisible() else [window.mark_button]
-    for first, second in zip(row, row[1:]):
-        assert row_span(window, first)[1] < row_span(window, second)[0], (first, second)
-    decision = window.keep_button if window.keep_button.isVisible() else window.mark_button
-    for button in (window.undo_button, window.previous_button, window.next_button):
-        assert button.height() == decision.height(), (button.text(), button.height(), decision.height())
-    middle = (row_span(window, window.previous_button)[0] + row_span(window, window.next_button)[1]) / 2
-    centred = abs(middle - window.controls.width() / 2)
-    assert window.counter.fontMetrics().horizontalAdvance(window.counter.text()) <= window.counter.width(), window.counter.text()
+        shown.append(window.edit_badge)
+    areas = [rail_rect(window, item) for item in shown]
+    for index, (item, area) in enumerate(zip(shown, areas)):
+        assert item.isVisible() and window.controls.rect().contains(area), (item.text(), area)
+        assert all(not area.intersects(other) for other in areas[index + 1:]), item.text()
+        if isinstance(item, QPushButton):
+            icon = item.iconSize().width() + 4 if not item.icon().isNull() else 0
+            assert item.fontMetrics().horizontalAdvance(item.text()) + icon <= item.width() - 8, item.text()
+    assert not any(tool.isVisible() for tool in window.photo_tools)
+    assert window.filmstrip.isVisible() == window.strip_on
     progress_labels = [item for item in window.findChildren(QLabel)
                        if item.isVisible() and item.text().startswith(("Round 1 ·", "Round 2 ·"))]
     assert progress_labels == [window.counter], [item.text() for item in progress_labels]
@@ -86,7 +79,7 @@ def check_gallery(window):
         button.setEnabled(enabled)
         assert value >= 4.5, (button.text(), fg.name(), bg.name(), value)
         ratios.append(round(value, 2))
-    return {**check_header(window), "control_row_height": window.controls.height(), "nav_offset_from_centre": centred,
+    return {**check_header(window), "column_width": window.controls.width(),
             "single_counter": True, "disabled_contrast": ratios, "photo_height": window.canvas.height()}
 
 

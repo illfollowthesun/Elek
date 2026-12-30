@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from threading import Event
 
@@ -21,7 +22,7 @@ from .compare import BurstCompare
 from .preferences import Preferences
 from .progress import DecisionPace
 from .import_dialog import ImportDialog
-from .widgets import ElidedLabel, FadingOverlay, Filmstrip, PhotoCanvas
+from .widgets import ElidedLabel, FadingOverlay, Filmstrip, PhotoCanvas, PhotoGrid, SieveStrip, mark_icon
 
 STYLE = """
 QWidget { background: #1a1a1a; color: #dddddd; font-family: 'Segoe UI'; font-size: 13px; }
@@ -29,6 +30,8 @@ QLabel { background: transparent; }
 QLabel#brand { font-size: 15px; font-weight: 700; letter-spacing: 3px; color: #eeeeee; }
 QLabel#muted { color: #999999; }
 QLabel#hero { font-size: 28px; font-weight: 600; color: #eeeeee; }
+QLabel#startHero { font-family: 'Bahnschrift SemiCondensed', 'Bahnschrift', 'Segoe UI'; font-size: 52px; font-weight: 600; color: #eeeeee; }
+QLabel#frameNumber { font-family: 'Bahnschrift SemiCondensed', 'Bahnschrift', 'Segoe UI'; font-size: 40px; color: #d9ab52; }
 QLabel#eyebrow { color: #999999; font-size: 12px; letter-spacing: 2px; }
 QLabel#counter { font-size: 12px; color: #aaaaaa; }
 QLabel#filename { font-size: 13px; font-weight: 600; color: #dddddd; }
@@ -39,7 +42,7 @@ QLabel#summaryTitle { font-size: 20px; font-weight: 600; color: #eeeeee; }
 QLabel#summaryCounts { font-size: 15px; color: #cccccc; }
 QFrame#stepCard, QFrame#summaryCard { background: #202020; border: 1px solid #333333; border-radius: 12px; }
 QFrame#summaryCard QCheckBox { background: transparent; }
-QFrame#bar { background: #1a1a1a; border: none; border-top: 1px solid #303030; }
+QFrame#rail { background: #1a1a1a; border: none; }
 QPushButton { background: #262626; border: 1px solid #3a3a3a; border-radius: 6px;
               padding: 6px 8px; color: #cccccc; font-weight: 500; }
 QPushButton:hover { background: #323232; border-color: #666666; color: #eeeeee; }
@@ -61,16 +64,15 @@ QFrame#compareCell[selected="true"] { border-color: #dedede; }
 QFrame#compareCell QLabel { border: none; font-size: 13px; }
 QPushButton#primary { background: #dedede; color: #1a1a1a; border: 0; padding: 12px 24px; font-weight: 600; }
 QPushButton#primary:hover { background: #eeeeee; }
-QPushButton#keep { background: #d2d2d2; color: #1a1a1a; border: 2px solid #d2d2d2; min-width: 86px; font-weight: 600; }
+QPushButton#keep { background: #d2d2d2; color: #1a1a1a; border: 2px solid #d2d2d2; padding: 6px 4px; font-weight: 600; }
 QPushButton#keep:hover { background: #eeeeee; border-color: #779b82; }
 QPushButton#keep:pressed { background: #dedede; border-color: #779b82; }
-QPushButton#reject { background: #252525; color: #cccccc; border-color: #454545;
-                    min-width: 96px; border: 2px solid #454545; }
+QPushButton#reject { background: #252525; color: #dddddd; border: 2px solid #454545; padding: 6px 4px; font-weight: 600; }
 QPushButton#reject:hover { background: #302929; border-color: #b58282; }
 QPushButton#reject:pressed { background: #382c2c; border-color: #b58282; }
 QPushButton#keep:disabled, QPushButton#reject:disabled, QPushButton#primary:disabled {
     background: #292929; color: #969696; border: 2px solid #333333; }
-QPushButton#nav { background: #262626; color: #cccccc; border: 2px solid #3a3a3a; min-width: 72px; }
+QPushButton#nav { background: #262626; color: #cccccc; border: 2px solid #3a3a3a; padding: 6px 4px; }
 QPushButton#nav:hover { background: #303030; border-color: #666666; color: #eeeeee; }
 QPushButton#nav:pressed { background: #3a3a3a; }
 QPushButton#nav:disabled { background: #222222; color: #969696; border: 2px solid #2e2e2e; }
@@ -134,17 +136,10 @@ def button(text: str, callback, name: str = "") -> QPushButton:
     return result
 
 
-class RowSide(QWidget):
-    """One side of the decision row. Both sides report the wider side's natural width, so with
-    equal stretch they stay equally wide and Previous / Next sit in the middle; their minimum
-    sizes still keep every control whole in a narrow window."""
-
-    partner: "RowSide | None" = None
-
-    def sizeHint(self):
-        own = super().sizeHint()
-        other = QWidget.sizeHint(self.partner) if self.partner is not None else own
-        return QSize(max(own.width(), other.width()), own.height())
+def frame_number(stem: str) -> str:
+    """The number the camera gave the photo: IMG_0482 → 0482. Names without one show nothing."""
+    digits = re.findall(r"\d+", stem)
+    return digits[-1][-5:] if digits else ""
 
 
 class OperationSignals(QObject):
@@ -176,6 +171,8 @@ class MainWindow(QMainWindow):
         self._decision_count = 0
         self.preferences = Preferences()
         self.zoomed = False
+        self.strip_on = False
+        self._attention = False  # an error is on screen: offer Rescan folder beside it
         self.preview_photo = None
         self.summary_requested = False
         self.decode_failures: set[str] = set()
@@ -231,6 +228,21 @@ class MainWindow(QMainWindow):
         self.folder_label.setObjectName("muted")
         identity.addWidget(self.folder_label, 1)
         header.addLayout(identity, 1)
+        self.rounds = QWidget()
+        rounds = QHBoxLayout(self.rounds)
+        rounds.setContentsMargins(0, 0, 0, 0)
+        rounds.setSpacing(6)
+        self.cull_button = button("1  Keep / Reject", lambda: self.set_mode("cull"))
+        self.edit_button = button("2  Edit / Lightroom  ·  M", lambda: self.set_mode("edit"))
+        for control in (self.cull_button, self.edit_button):
+            control.setCheckable(True)
+        self.colors_button = button("Color ideas  ·  C", self.open_colors)
+        self.colors_button.hide()
+        for control in (self.cull_button, self.edit_button, self.colors_button):
+            control.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+            rounds.addWidget(control)
+        self.rounds.hide()
+        header.addWidget(self.rounds)
         self.header_group = QFrame()
         self.header_group.setObjectName("headerGroup")
         menus = QHBoxLayout(self.header_group)
@@ -247,6 +259,9 @@ class MainWindow(QMainWindow):
             if not name:
                 self.folder_menu.addSeparator()
         self.folder_menu.addSeparator()
+        self.rescan_action = self.folder_menu.addAction("Rescan folder")
+        self.rescan_action.setToolTip("Re-reads the folder and recovers interrupted operations")
+        self.rescan_action.triggered.connect(self.retry)
         self.ignored_action = self.folder_menu.addAction("")
         self.ignored_action.setEnabled(False)
         self.ignored_action.setVisible(False)
@@ -289,6 +304,7 @@ class MainWindow(QMainWindow):
         layout.addLayout(header)
         self.pages = QStackedWidget()
         layout.addWidget(self.pages, 1)
+        self.pages.currentChanged.connect(lambda index: self.rounds.setVisible(index == 1))
 
         welcome_page = QScrollArea()
         welcome_page.setFrameShape(QFrame.Shape.NoFrame)
@@ -299,41 +315,26 @@ class MainWindow(QMainWindow):
         welcome_layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
         welcome_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.welcome_content = QWidget()
-        self.welcome_content.setMaximumWidth(740)
+        self.welcome_content.setMaximumWidth(860)
         intro = QVBoxLayout(self.welcome_content)
         intro.setContentsMargins(0, 12, 0, 12)
         intro.setSpacing(16)
-        intro.addWidget(label("PHOTO CULLING  /  TWO ROUNDS", "eyebrow"))
-        intro.addWidget(label("Find your best frames.\nBuild your shortlist.", "hero"))
-        description = label("Open your shoot. Choose what to keep, then what to edit\n"
-                            "in Lightroom. JPEG/TIFF scans work too.", "muted")
+        intro.addWidget(label("Sift the shoot down\nto the frames you will edit", "startHero"))
+        description = label("Nothing is deleted. Rejected photos move to their own folder, and Z brings back any decision.", "muted")
         description.setWordWrap(True)
-        description.setStyleSheet("font-size: 13px;")
+        description.setStyleSheet("font-size: 15px; color: #b4b4b4;")
         intro.addWidget(description)
-        steps = QHBoxLayout()
-        steps.setSpacing(12)
-        self.step_cards = []
-        for number, title, text in (("01", "Keep / Reject", "Keep → 01_secilen\nReject / Delete → _red"),
-                                    ("02", "Edit / Lightroom", "E → copy into 02_edit\nReady to import into Lightroom")):
-            card = QFrame()
-            card.setObjectName("stepCard")
-            card_layout = QVBoxLayout(card)
-            card_layout.setContentsMargins(18, 14, 18, 14)
-            card_layout.setSpacing(7)
-            card_layout.addWidget(label(number, "stepNumber"))
-            card_layout.addWidget(label(title, "stepTitle"))
-            body = label(text, "muted")
-            body.setWordWrap(True)
-            body.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
-            card_layout.addWidget(body)
-            card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-            card.setMinimumHeight(card_layout.sizeHint().height())
-            self.step_cards.append(card)
-            steps.addWidget(card, 1)
-        intro.addLayout(steps)
-        start = button("Choose a shoot folder", self.choose_folder, "primary")
-        intro.addWidget(start, 0, Qt.AlignmentFlag.AlignLeft)
-        intro.addWidget(label("Auto-saved  ·  Z to undo  ·  No files deleted", "muted"))
+        self.sieve = SieveStrip()
+        intro.addWidget(self.sieve)
+        starts = QHBoxLayout()
+        starts.setSpacing(10)
+        self.start_button = button("Choose a shoot folder", self.choose_folder, "primary")
+        starts.addWidget(self.start_button)
+        self.start_import_button = button("Import from card", self.choose_import)
+        self.start_import_button.setStyleSheet("padding: 12px 20px;")
+        starts.addWidget(self.start_import_button)
+        starts.addStretch(1)
+        intro.addLayout(starts)
         self.recent_layout = QVBoxLayout()
         self.recent_layout.setSpacing(5)
         intro.addSpacing(2)
@@ -347,22 +348,8 @@ class MainWindow(QMainWindow):
         content = QVBoxLayout(gallery)
         content.setContentsMargins(0, 0, 0, 0)
         content.setSpacing(8)
-        toolbar = QHBoxLayout()
-        toolbar.setSpacing(6)
-        self.cull_button = button("1  Keep / Reject", lambda: self.set_mode("cull"))
-        self.edit_button = button("2  Edit / Lightroom  ·  M", lambda: self.set_mode("edit"))
-        for control in (self.cull_button, self.edit_button):
-            control.setCheckable(True)
-            control.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
-            toolbar.addWidget(control)
-        self.colors_button = button("Color ideas  ·  C", self.open_colors)
-        self.colors_button.hide()
-        toolbar.addWidget(self.colors_button)
-        toolbar.addStretch()
-        self.counter = label("", "counter")
-        self.counter.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        toolbar.addWidget(self.counter)
-        content.addLayout(toolbar)
+        stage = QHBoxLayout()
+        stage.setSpacing(18)
         self.canvas = PhotoCanvas()
         self.canvas.click_zones = True
         self.canvas.stepped.connect(self.navigate)
@@ -422,35 +409,44 @@ class MainWindow(QMainWindow):
         end_body_layout.addWidget(self.end_card)
         end_page.setWidget(end_body)
         self.viewer.addWidget(end_page)
-        content.addWidget(self.viewer, 1)
+        self.grid = PhotoGrid()
+        self.grid.activated.connect(self._open_from_grid)
+        self.viewer.addWidget(self.grid)
+        stage.addWidget(self.viewer, 1)
+        content.addLayout(stage, 1)
         self.filmstrip = Filmstrip()
         self.filmstrip.activated.connect(self.jump_to)
         content.addWidget(self.filmstrip)
 
-        controls = QFrame()
-        self.controls = controls
-        controls.setObjectName("bar")
-        actions = QHBoxLayout(controls)
-        actions.setContentsMargins(0, 8, 0, 0)
-        actions.setSpacing(8)
+        # Everything that is not the photo stands in one quiet column beside it, so the photo gets the full height.
+        self.controls = QFrame()
+        self.controls.setObjectName("rail")
+        self.controls.setFixedWidth(228)
+        rail = QVBoxLayout(self.controls)
+        rail.setContentsMargins(0, 0, 0, 0)
+        rail.setSpacing(8)
+        self.frame_number = label("", "frameNumber")
+        rail.addWidget(self.frame_number)
         self.photo_info = QWidget()
-        self.photo_info.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        info = QHBoxLayout(self.photo_info)
+        info = QVBoxLayout(self.photo_info)
         info.setContentsMargins(0, 0, 0, 0)
-        info.setSpacing(7)
+        info.setSpacing(8)
         # Shorten from the left: the frame number and extension tell photos apart.
         self.filename = ElidedLabel(mode=Qt.TextElideMode.ElideLeft)
         self.filename.setObjectName("filename")
         self.filename.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self.filename.setMinimumWidth(72)
-        self.filename.setMaximumWidth(220)
-        # The name takes the row's spare width before the trailing stretch, so frame numbers stay readable.
-        info.addWidget(self.filename, 100)
+        info.addWidget(self.filename)
+        badges = QHBoxLayout()
+        badges.setSpacing(6)
         self.raw_badge = label("", "badge")
-        info.addWidget(self.raw_badge)
+        badges.addWidget(self.raw_badge)
         self.edit_badge = label("Edit pick", "badge")
         self.edit_badge.setStyleSheet("color: #dedede; background: #363636;")
-        info.addWidget(self.edit_badge)
+        badges.addWidget(self.edit_badge)
+        badges.addStretch(1)
+        info.addLayout(badges)
+        rail.addWidget(self.photo_info)
+        rail.addStretch(1)
         self.current_folder_button = button("Open folder", self.open_current_folder, "ghost")
         self.current_folder_button.setAccessibleName("Open current photo folder")
         self.current_folder_button.setToolTip("Open this photo's folder")
@@ -461,55 +457,58 @@ class MainWindow(QMainWindow):
         self.strip_button = button("Filmstrip", self.toggle_filmstrip, "ghost")
         self.strip_button.setToolTip("Show / hide filmstrip · T")
         self.photo_tools = (self.current_folder_button, self.info_button, self.strip_button, self.zoom_button)
-        self.more_tools = button("More ▾", lambda: None, "ghost")
-        self.more_tools.hide()
+        # Shown on request only: these live in More, each with its key.
+        self.more_tools = button("More ▾", lambda: None, "nav")
         menu = QMenu(self.more_tools)
         self.more_tools.setMenu(menu)
         self.tool_actions = {}
         for control in self.photo_tools:
-            control.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-            info.addWidget(control)
-            action = menu.addAction(control.text())
+            control.setParent(self.controls)
+            control.hide()
+            key = control.toolTip().rpartition(" · ")[2] if control is not self.current_folder_button else ""
+            action = menu.addAction(f"{control.text()}  ·  {key}" if key else control.text())
             for item in (control, action):
                 item.setCheckable(control is not self.current_folder_button)  # these three stay pressed while on
             action.setToolTip(control.toolTip())
             action.triggered.connect(control.click)
             self.tool_actions[control] = action
-        info.addWidget(self.more_tools)
-        info.addStretch(1)
-        # Undo + file info (left) · Previous / Next (middle) · decisions (right), see RowSide.
+        self.counter = label("", "counter")
+        self.counter.setWordWrap(True)
+        rail.addWidget(self.counter)
+        decisions = QHBoxLayout()
+        decisions.setSpacing(8)
+        self.reject_button = button("Reject", lambda: self.decide(False), "reject")
+        self.reject_button.setIcon(mark_icon("rejected", "#dc7a60"))
+        self.keep_button = button("Keep  ·  →", lambda: self.decide(True), "keep")
+        self.keep_button.setIcon(mark_icon("kept", "#1a1a1a"))
+        self.mark_button = button("Edit pick  ·  E", self.toggle_edit, "keep")
+        self.mark_button.setToolTip("Copies the photo + matching RAW to 02_edit for Lightroom.")
+        for control in (self.reject_button, self.keep_button, self.mark_button):
+            control.setFixedHeight(64)
+            control.setIconSize(QSize(18, 18))
+            control.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            decisions.addWidget(control, 1)
+        rail.addLayout(decisions)
+        self.summary_button = button("Summary", self.show_summary, "nav")
+        self.summary_button.setToolTip("Round 2 summary")
+        rail.addWidget(self.summary_button)
         self.undo_button = button("Undo  ·  Z", self.undo, "nav")
         self.undo_button.setToolTip("Undo the last decision · Z · also after a restart")
-        self.left_controls, self.right_controls = RowSide(), RowSide()
-        self.left_controls.partner, self.right_controls.partner = self.right_controls, self.left_controls
-        left = QHBoxLayout(self.left_controls)
-        left.setContentsMargins(0, 0, 0, 0)
-        left.setSpacing(12)
-        left.addWidget(self.undo_button)
-        left.addWidget(self.photo_info, 1)
-        actions.addWidget(self.left_controls, 1)
+        rail.addWidget(self.undo_button)
         self.previous_button = button("", lambda: self.navigate(-1), "nav")
         self.previous_button.setAccessibleName("Previous photo")
         self.next_button = button("", lambda: self.navigate(1), "nav")
         self.next_button.setAccessibleName("Next photo")
-        actions.addWidget(self.previous_button)
-        actions.addWidget(self.next_button)
-        right = QHBoxLayout(self.right_controls)
-        right.setContentsMargins(0, 0, 0, 0)
-        right.setSpacing(8)
-        right.addStretch(1)
-        self.reject_button = button("Reject", lambda: self.decide(False), "reject")
-        right.addWidget(self.reject_button)
-        self.keep_button = button("Keep  ·  →", lambda: self.decide(True), "keep")
-        right.addWidget(self.keep_button)
-        self.mark_button = button("Edit pick  ·  E", self.toggle_edit, "keep")
-        self.mark_button.setToolTip("Copies the photo + matching RAW to 02_edit for Lightroom.")
-        right.addWidget(self.mark_button)
-        self.summary_button = button("Summary", self.show_summary, "ghost")
-        self.summary_button.setToolTip("Round 2 summary")
-        right.addWidget(self.summary_button)
-        actions.addWidget(self.right_controls, 1)
-        content.addWidget(controls)
+        self.grid_button = button("All photos  ·  G", self.toggle_grid, "nav")
+        self.grid_button.setToolTip("See every photo of the shoot at once · G")
+        for pair in ((self.previous_button, self.next_button), (self.grid_button, self.more_tools)):
+            row = QHBoxLayout()
+            row.setSpacing(8)
+            for control in pair:
+                control.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+                row.addWidget(control, 1)
+            rail.addLayout(row)
+        stage.addWidget(self.controls)
         self.pages.addWidget(gallery)
         self.pages.addWidget(self._build_arrow_page())
 
@@ -528,7 +527,6 @@ class MainWindow(QMainWindow):
         self.retry_button.setToolTip("Re-reads the folder and recovers interrupted operations")
         self.retry_button.hide()
         footer.addWidget(self.retry_button)
-        footer.addWidget(label("Auto-save", "muted"))
         layout.addWidget(self.status_row)
         self.undo_button.setEnabled(False)
         self.setCentralWidget(root)
@@ -804,6 +802,7 @@ class MainWindow(QMainWindow):
             self._show_error(error)
             return
         self.feedback.setText("")
+        self._attention = False
         if _result != "picks_unchanged":
             self.notify(self._success, self._toast_ms)
         self.preview_photo = None
@@ -826,6 +825,7 @@ class MainWindow(QMainWindow):
         elif self.session and self.session.pending_id:
             message += "\nThe operation is incomplete. Resolve the destination conflict or disk problem, then press Rescan folder."
         self.feedback.setText(message)
+        self._attention = True
         self._update_enabled()
         box = QMessageBox(self)
         box.setIcon(QMessageBox.Icon.Warning)
@@ -866,9 +866,7 @@ class MainWindow(QMainWindow):
             self.canvas.warning = False
             if photo:
                 self.filename.setText(photo.jpeg.name)
-                # Use spare width up to 220 px while leaving room for the adjacent badges.
-                width = min(220, max(72, self.filename.fontMetrics().horizontalAdvance(photo.jpeg.name) + 4))
-                self.filename.setMaximumWidth(width)
+                self.frame_number.setText(frame_number(photo.jpeg.stem))
                 self.raw_badge.setText(f"{photo.jpeg.suffix[1:].upper()} + {photo.raw.suffix[1:].upper()}" if photo.raw
                                        else f"{photo.jpeg.suffix[1:].upper()} · No RAW")
                 self.raw_badge.setToolTip("Paired preview and RAW" if photo.raw else "Film / scan · No matching RAW")
@@ -884,6 +882,7 @@ class MainWindow(QMainWindow):
                     self.filename.setToolTip(f"{photo.jpeg.name} · {photo.state} photo · preview")
             else:
                 self.cache.clear()
+                self.frame_number.setText("")
                 self.filename.setText("Round 1 complete" if self.mode == "cull" and snapshot.total else "No photos")
                 if self.summary_requested:
                     self.filename.setText("Round 2 summary")
@@ -908,7 +907,6 @@ class MainWindow(QMainWindow):
             self._update_overlays()
             self.canvas.update()
             self._update_enabled()
-            self._layout_photo_tools()
             QTimer.singleShot(0, self._position_toast)
         except (OSError, ElekError) as error:
             self._show_error(error)
@@ -971,7 +969,7 @@ class MainWindow(QMainWindow):
             control.setEnabled(has_photo)
         self.colors_button.setVisible(self.mode == "edit")
         self.colors_button.setEnabled(enabled and bool(self.session.snapshot().kept))
-        self.strip_button.setEnabled(enabled and (bool(self.session.snapshot().total) or not self.filmstrip.isHidden()))
+        self.strip_button.setEnabled(enabled and (bool(self.session.snapshot().total) or self.strip_on))
         self._sync_tools()
         self.folders_button.setEnabled(self.session is not None and not self.busy)
         self.current_folder_button.setEnabled(has_photo)
@@ -986,14 +984,14 @@ class MainWindow(QMainWindow):
         self.undo_button.setEnabled(enabled and bool(self.session.stack))
         self.end_undo_button.setEnabled(self.undo_button.isEnabled())
         self.open_button.setEnabled(not self.busy and not bool(self.session and self.session.pending_id))
-        self.retry_button.setVisible(self.session is not None)
+        self.retry_button.setVisible(self.session is not None and
+                                     (self._attention or bool(self.session.pending_id or self.session.faulted)))
         self.retry_button.setEnabled(not self.busy and not bool(self.session and self.session.faulted))
+        self.rescan_action.setEnabled(self.retry_button.isEnabled() and self.session is not None)
         self.keep_button.setVisible(self.mode == "cull")
         self.reject_button.setVisible(self.mode == "cull")
         self.mark_button.setVisible(self.mode == "edit")
         self.summary_button.setVisible(self.mode == "edit")
-        for side in (self.left_controls, self.right_controls):
-            side.updateGeometry()  # each side's width hint follows the other side
         self.summary_button.setEnabled(enabled)
         # Round 2 is where the reader already is: its summary leads to the edit folder instead.
         self.round2_button.setVisible(self.mode == "cull")
@@ -1006,9 +1004,11 @@ class MainWindow(QMainWindow):
         self.contact_pdf.setVisible(self.mode == "edit")
         self.contact_sheet_button.setEnabled(enabled and bool(self.session.edits))
         self.contact_pdf.setEnabled(enabled)
-        summary_visible = self.viewer.currentIndex() == 1
-        self.controls.setVisible(not summary_visible)
-        self.photo_info.setVisible(not summary_visible)
+        viewing = self.viewer.currentIndex() == 0
+        self.controls.setVisible(viewing)
+        self.photo_info.setVisible(viewing)
+        self.filmstrip.setVisible(self.strip_on and not self.grid_open)
+        self.grid_button.setEnabled(enabled and bool(self.session.snapshot().total))
 
     def navigate(self, offset: int):
         if self.busy or not self.session or self.session.pending_id or self.session.faulted or not self.photos:
@@ -1086,29 +1086,12 @@ class MainWindow(QMainWindow):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if hasattr(self, "toast"):
-            self._layout_photo_tools()
             self._position_toast()
             self.canvas.position_overlays()
 
-    def _layout_photo_tools(self):
-        # Fold the tools into More when they would squeeze the file name or push Previous / Next off centre.
-        # Judged per round, not per photo, so the row does not jump while browsing.
-        parts = [min(120, self.filename.maximumWidth()), self.raw_badge.sizeHint().width()]
-        if self.mode == "edit":
-            parts.append(self.edit_badge.sizeHint().width())
-        parts.extend(control.sizeHint().width() for control in self.photo_tools)
-        needed = self.undo_button.sizeHint().width() + 12 + sum(parts) + 7 * len(parts)
-        navigation = self.previous_button.sizeHint().width() + self.next_button.sizeHint().width() + 24
-        compact = self.width() < 1280 or (self.width() - 40 - navigation) // 2 < needed
-        self.photo_info.layout().setSpacing(4 if compact else 7)
-        self.left_controls.layout().setSpacing(8 if compact else 12)
-        for control in self.photo_tools:
-            control.setVisible(not compact)
-        self.more_tools.setVisible(compact)
-
     def _sync_tools(self):
         """Info, Filmstrip and 100% look pressed exactly while they are on."""
-        states = {self.info_button: not self.canvas.info.isHidden(), self.strip_button: not self.filmstrip.isHidden(),
+        states = {self.info_button: not self.canvas.info.isHidden(), self.strip_button: self.strip_on,
                   self.zoom_button: self.zoomed}
         for control, on in states.items():
             control.setChecked(on)
@@ -1199,15 +1182,39 @@ class MainWindow(QMainWindow):
                 f"{keys['previous']} / Backspace / PageUp   Previous     {keys['next']} / Space / PageDown   Next\n"
                 "Click the photo's left / right third   Previous / next     Double-click   100% / Fit\n"
                 "Z   Undo, also after a restart     M   Switch round\n"
-                "F   100% / Fit     Drag   Pan     I   Photo info     T   Filmstrip\n"
+                "F   100% / Fit     Drag   Pan     I   Photo info     T   Filmstrip     G   All photos\n"
                 "H / ?   Help     Esc   Close help / leave zoom     F11   Full screen\n"
                 "Ctrl+O   Open folder     Ctrl+I   Import from card\n\n"
                 "Decisions are saved automatically.")
 
     def toggle_filmstrip(self):
-        self.filmstrip.setVisible(not self.filmstrip.isVisible())
+        self.strip_on = not self.strip_on
+        self.filmstrip.setVisible(self.strip_on)
         self.filmstrip.request_visible()
         self._sync_tools()
+
+    @property
+    def grid_open(self) -> bool:
+        return self.viewer.currentIndex() == 2
+
+    def toggle_grid(self):
+        """All photos of the shoot on one page; the same key, Esc or a photo goes back."""
+        if self.grid_open:
+            self.viewer.setCurrentIndex(self._behind_grid)
+            self.feedback.setText("")
+        elif self.session and not self.busy and self.session.snapshot().total:
+            self._behind_grid = self.viewer.currentIndex()
+            self.canvas.help.dismiss()
+            self.toast.dismiss()
+            self.grid.set_items(self.session.all_photos(), self.current.key if self.current else None, self.session.edits)
+            self.viewer.setCurrentIndex(2)
+            self.feedback.setText("All photos  ·  click one to open it  ·  G or Esc goes back")
+        self._update_enabled()
+
+    def _open_from_grid(self, key):
+        self.viewer.setCurrentIndex(self._behind_grid)
+        self.feedback.setText("")
+        self.jump_to(key)
 
     def _reveal_overlays(self):
         self._update_overlays()
@@ -1351,6 +1358,8 @@ class MainWindow(QMainWindow):
         elif key == Qt.Key.Key_Escape:
             if self.canvas.help.isVisible():
                 self.canvas.help.dismiss()
+            elif self.grid_open:
+                self.toggle_grid()
             elif self.zoomed:
                 self.toggle_zoom()
             elif self.isFullScreen():
@@ -1369,6 +1378,10 @@ class MainWindow(QMainWindow):
         elif modifiers and not (key == Qt.Key.Key_Z and modifiers == Qt.KeyboardModifier.ControlModifier):
             super().keyPressEvent(event)
             return
+        elif key == Qt.Key.Key_G:
+            self.toggle_grid()
+        elif self.grid_open:
+            self.grid.key(key)  # no decision can be made on a photo that is not on screen by itself
         elif key == Qt.Key.Key_M:
             self.set_mode("edit" if self.mode == "cull" else "cull")
         elif key == Qt.Key.Key_Z:
@@ -1413,6 +1426,7 @@ class MainWindow(QMainWindow):
         self._metadata_cancel.set()
         self.cache.close()
         self.filmstrip.cache.close()
+        self.grid.cache.close()
         self._metadata_pool.waitForDone()
         rectangle = self.normalGeometry() if self.isFullScreen() or self.isMaximized() else self.geometry()
         try:

@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image, TiffImagePlugin
 from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QPointF, Qt, QTimer
 from PySide6.QtGui import QColor, QFontDatabase, QImage, QKeyEvent, QLinearGradient, QPainter, QPen, QPolygonF
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication
 
 from .core import EDIT, KEPT, REJECTED
 from . import __version__
@@ -125,9 +125,7 @@ def run_smoke(app, window, output: str) -> None:
                 window.set_arrow_mode("fast")
                 assert window.pages.currentIndex() == 0 and window.preferences.arrow_keys == "fast"
                 screenshot("welcome")
-                for card in window.step_cards:
-                    body = card.findChildren(QLabel)[-1]
-                    assert body.wordWrap() and body.height() >= body.fontMetrics().lineSpacing() * 2
+                assert window.sieve.isVisible() and not window.rounds.isVisible()
                 window.open_folder(shoot)
             elif stage == 1:
                 assert window.session and window.current.key == "img_0001"
@@ -453,7 +451,7 @@ def run_smoke(app, window, output: str) -> None:
                 checks.append("1.4 portable resume toast, start from first and median ETA after ten decisions")
                 checks.append("1.4 recursive card import with SHA-256, remembered root, duplicate skip after culling and cooperative cancellation")
                 checks.append("1.4 JPEG/PDF contact sheet, collision-safe export and grouped undo")
-                checks.append("1.5 wrapped start cards, single progress counter, navigation controls, image-anchored burst badge and keeper border/number badges")
+                checks.append("1.5 single progress counter, navigation controls, image-anchored burst badge and keeper border/number badges")
                 assert window.previous_button.text() == "↑  Previous" and window.undo_button.isVisible()
                 assert "Arrow keys: Fast culling" in window._help_text()
                 checks.append("1.6 first-launch arrow-key choice saved, Undo / Previous / Next buttons, grouped help")

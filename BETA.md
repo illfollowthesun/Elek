@@ -1,4 +1,4 @@
-# Elek 1.6.1b3 · Photo club beta
+# Elek 1.6.1b4 · Photo club beta
 
 Cull JPG/JPEG + RAW shoots or standalone JPEG/TIFF scans in two rounds: choose what to keep, then what to edit in Lightroom. Windows x64. No Python installation required.
 
@@ -20,6 +20,7 @@ This package is unsigned. If Windows prevents it from opening, report the warnin
 | Navigate without deciding | ↑ / ↓ (Browse first: ← / →), Backspace / PageUp, Space / PageDown, or click the photo's left / right third | Does not move photos |
 | Switch to edit picks | M | Choose from your kept photos |
 | Pick / unpick for editing | E | Copies the pair to `02_edit`; unpicking archives the copies |
+| See every photo at once | G | Ticks and crosses show the decisions; click or Enter opens one, Esc goes back |
 | Check focus | F; drag | 100% zoom / pan; F again to fit |
 | Burst compare | B | 2-up / 4-up; left/right page through the burst |
 | Choose keeper | 1–4 in compare | Select a frame without changing files |
@@ -118,7 +119,7 @@ Keep two photos, reject one, then press Z. Close and reopen the shoot: do decisi
 
 Open a feedback or bug report at **https://github.com/illfollowthesun/Elek/issues**. English and Turkish are welcome.
 
-- App version: **1.6.1b3**, also shown in H help.
+- App version: **1.6.1b4**, also shown in H help.
 - Windows version, display resolution and scaling (100%/125%/150%).
 - Camera, photo count and storage type (internal/external/SD card).
 - What did you do? What did you expect? What happened? Can you reproduce it?

@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QApplication
 from elek.core import KEPT, REJECTED
 from elek.preferences import Preferences
 from elek.ui import MainWindow
-from scripts.polish_checks import contrast, row_span
+from scripts.polish_checks import check_gallery, contrast
 
 
 @pytest.fixture(scope="module")
@@ -95,27 +95,20 @@ def click(app, widget, x, y, double=False):
 
 # ── A1 buttons ────────────────────────────────────────────────────────────────
 
-def test_undo_previous_next_are_real_buttons_in_the_decision_row(app, window, shoot):
+def test_undo_previous_next_are_real_buttons_beside_the_photo(app, window, shoot):
     photos(shoot, 3)
     open_ready(app, window, shoot)
-    row = window.controls
+    column = window.controls
     for control in (window.undo_button, window.previous_button, window.next_button):
-        assert row.isAncestorOf(control) and control.isVisible()
-        assert control.height() == window.keep_button.height() == window.reject_button.height()
+        assert column.isAncestorOf(control) and control.isVisible()
+    assert window.previous_button.height() == window.next_button.height()
+    assert window.keep_button.height() == window.reject_button.height() > window.next_button.height()  # the decision is the big one
     assert window.undo_button.text() == "Undo  ·  Z"
     assert (window.previous_button.text(), window.next_button.text()) == ("↑  Previous", "Next  ↓")
-    order = [window.undo_button, window.photo_info, window.previous_button, window.next_button,
-             window.reject_button, window.keep_button]
-    for first, second in zip(order, order[1:]):
-        assert row_span(window, first)[1] < row_span(window, second)[0]
-    # with room (full screen) the navigation pair sits in the middle of the row; narrower, it
-    # follows the file info and nothing overlaps (checked above)
-    window.resize(1900, 900)
-    wait(app, lambda: row.width() > 1800)
-    middle = (row_span(window, window.previous_button)[0] + row_span(window, window.next_button)[1]) / 2
-    assert abs(middle - row.width() / 2) <= 2
-    window.resize(1280, 860)
-    app.processEvents()
+    for size in ((1900, 900), (1280, 860)):
+        window.resize(*size)
+        app.processEvents()
+        check_gallery(window)
     # first photo, nothing to undo: both disabled and still readable
     assert not window.previous_button.isEnabled() and not window.undo_button.isEnabled()
     for control in (window.previous_button, window.undo_button):
