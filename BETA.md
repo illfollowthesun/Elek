@@ -1,4 +1,4 @@
-# Elek 1.6.1b5 · Photo club beta
+# Elek 1.6.1b6 · Photo club beta
 
 Cull JPG/JPEG + RAW shoots or standalone JPEG/TIFF scans in two rounds: choose what to keep, then what to edit in Lightroom. Windows x64. No Python installation required.
 
@@ -44,7 +44,7 @@ Keep `_red` and your recovery files. New shoots use `.elek_saklanan` and `elek_l
   Keep. Clicking the photo's left / right third steps back / forward; double-click
   zooms. Every Reject shows "Rejected IMG_0001 · Z to undo" for 3 s.
 - **Quieter labels:** Open folder and Rescan folder are words; round 2 says
-  "picked" once; "Pick list saved in 02_edit" only when the picks file changed.
+  "picked" once; "Pick list saved" only when the picks file changed.
 - **Burst compare** uses the whole window; each frame fits its pane.
 - **Card import:** readable `E:\…\DCIM\100CANON` paths, the folder name preview,
   files · size · remaining time, cards with a DCIM folder offered first.
@@ -108,8 +108,8 @@ See `docs/polish-1.5/README.md` and `docs/benchmark/navigation-1.5.md`.
   preview; multipage files show their first page.
 - **Pick list for other apps:** edit-pick changes and the round 2 summary refresh
   `02_edit/ayikla_picks.json`. It contains metadata, palette swatches and empty
-  captions. See `docs/picks-schema.md`. Divit does not read it yet; add your picks
-  there with **Add images**. JSON updates are archived and included in selection undo.
+  captions. See `docs/picks-schema.md`. In Divit 0.1.0-beta.11
+  or later, open **Images → Add from Elek** and choose the shoot folder. JSON updates are archived and included in selection undo.
 
 ## Five-minute test
 
@@ -119,7 +119,7 @@ Keep two photos, reject one, then press Z. Close and reopen the shoot: do decisi
 
 Open a feedback or bug report at **https://github.com/illfollowthesun/Elek/issues**. English and Turkish are welcome.
 
-- App version: **1.6.1b5**, also shown in H help.
+- App version: **1.6.1b6**, also shown in H help.
 - Windows version, display resolution and scaling (100%/125%/150%).
 - Camera, photo count and storage type (internal/external/SD card).
 - What did you do? What did you expect? What happened? Can you reproduce it?
