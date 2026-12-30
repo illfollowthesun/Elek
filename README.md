@@ -173,7 +173,8 @@ can use substantial transient memory. Multipage TIFF previews use the first page
 
 Edit-pick changes and the round 2 summary write/refresh
 `02_edit/ayikla_picks.json`, including capture metadata, palette swatches and an
-empty caption, for other apps to read. Divit does not import it yet; see the
+empty caption, for other apps to read. Divit 0.1.0-beta.11 and later adds the picks
+from it (Images → Add from Elek); see the
 [versioned schema](docs/picks-schema.md). The previous JSON is archived and
 selection undo restores it.
 
