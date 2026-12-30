@@ -147,6 +147,26 @@ def test_gallery_controls_and_help_fit_supported_window_sizes(app, window, shoot
     assert viewer_bounds.contains(window.toast.geometry())
 
 
+@pytest.mark.parametrize("dimensions", [(1024, 680), (1440, 900), (1920, 1040)])
+def test_the_decision_is_level_with_the_photo_apart_from_its_opposite_and_never_moves(app, window, shoot, dimensions):
+    window.resize(*dimensions)
+    open_photos(app, window, shoot)
+
+    def place(control):
+        return control.rect().translated(control.mapTo(window.centralWidget(), QPoint()))
+    keep, reject, undo = place(window.keep_button), place(window.reject_button), place(window.undo_button)
+    assert keep.left() - reject.right() - 1 >= 16 and undo.top() - keep.bottom() - 1 >= 16
+    assert min(keep.width(), keep.height()) >= 64
+    assert abs(keep.center().y() - place(window.canvas).center().y()) <= 24
+    window.decide(True)
+    wait(app, lambda: not window.busy)
+    window.set_mode("edit")
+    app.processEvents()
+    pick = place(window.mark_button)
+    assert (pick.top(), pick.height(), pick.right()) == (keep.top(), keep.height(), keep.right())
+    assert place(window.undo_button) == undo
+
+
 def test_long_filename_keeps_extension_visible_and_controls_accessible(app, window, shoot):
     name = "IMG_0001_" + "uzun_dosya_adi_" * 8
     open_photos(app, window, shoot, (name,))

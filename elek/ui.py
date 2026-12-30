@@ -34,6 +34,9 @@ QLabel#startHero { font-family: 'Bahnschrift SemiCondensed', 'Bahnschrift', 'Seg
 QLabel#frameNumber { font-family: 'Bahnschrift SemiCondensed', 'Bahnschrift', 'Segoe UI'; font-size: 40px; color: #d9ab52; }
 QLabel#eyebrow { color: #999999; font-size: 12px; letter-spacing: 2px; }
 QLabel#counter { font-size: 12px; color: #aaaaaa; }
+QFrame#lcd { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #0f0f0e, stop:1 #1d1d1b);
+             border: 1px solid #0a0a0a; border-bottom-color: #4a4a4a; border-radius: 10px; }
+QFrame#lcd QLabel#counter { color: #b8a27a; }
 QLabel#filename { font-size: 13px; font-weight: 600; color: #dddddd; }
 QLabel#badge { border-radius: 4px; padding: 3px 6px; background: #292929; color: #aaaaaa; font-size: 12px; }
 QLabel#stepNumber { font-size: 20px; font-weight: 500; color: #999999; }
@@ -64,18 +67,22 @@ QFrame#compareCell[selected="true"] { border-color: #dedede; }
 QFrame#compareCell QLabel { border: none; font-size: 13px; }
 QPushButton#primary { background: #dedede; color: #1a1a1a; border: 0; padding: 12px 24px; font-weight: 600; }
 QPushButton#primary:hover { background: #eeeeee; }
-QPushButton#keep { background: #d2d2d2; color: #1a1a1a; border: 2px solid #d2d2d2; padding: 6px 4px; font-weight: 600; }
+/* Silver keys, as on a camera of 2001: a bright upper half, an edge at the middle. Grey only, next to the photo. */
+QPushButton#keep { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f2f2f2, stop:.48 #d6d6d6, stop:.52 #c0c0c0, stop:1 #dcdcdc);
+                   color: #1a1a1a; border: 2px solid #8f8f8f; border-top-color: #ffffff; border-radius: 14px; padding: 6px 4px; font-weight: 600; }
 QPushButton#keep:hover { background: #eeeeee; border-color: #779b82; }
 QPushButton#keep:pressed { background: #dedede; border-color: #779b82; }
-QPushButton#reject { background: #252525; color: #dddddd; border: 2px solid #454545; padding: 6px 4px; font-weight: 600; }
+QPushButton#reject { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #4c4c4c, stop:.48 #3a3a3a, stop:.52 #2b2b2b, stop:1 #343434);
+                     color: #eeeeee; border: 2px solid #1f1f1f; border-top-color: #777777; border-radius: 14px; padding: 6px 4px; font-weight: 600; }
 QPushButton#reject:hover { background: #302929; border-color: #b58282; }
 QPushButton#reject:pressed { background: #382c2c; border-color: #b58282; }
 QPushButton#keep:disabled, QPushButton#reject:disabled, QPushButton#primary:disabled {
     background: #292929; color: #969696; border: 2px solid #333333; }
-QPushButton#nav { background: #262626; color: #cccccc; border: 2px solid #3a3a3a; padding: 6px 4px; }
+QPushButton#nav { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #363636, stop:1 #262626); color: #d2d2d2;
+                  border: 1px solid #202020; border-top-color: #585858; border-radius: 10px; padding: 7px 5px; }
 QPushButton#nav:hover { background: #303030; border-color: #666666; color: #eeeeee; }
 QPushButton#nav:pressed { background: #3a3a3a; }
-QPushButton#nav:disabled { background: #222222; color: #969696; border: 2px solid #2e2e2e; }
+QPushButton#nav:disabled { background: #222222; color: #969696; border: 1px solid #2e2e2e; }
 QFrame#choiceCard { background: #202020; border: 1px solid #333333; border-radius: 12px; }
 QLabel#keys { font-size: 15px; color: #dddddd; }
 QScrollBar:horizontal { background: #252525; height: 8px; margin: 0; }
@@ -425,8 +432,21 @@ class MainWindow(QMainWindow):
         rail = QVBoxLayout(self.controls)
         rail.setContentsMargins(0, 0, 0, 0)
         rail.setSpacing(8)
+        # Three groups that never move: what this photo is (top), the decision and its undo (middle, level with the
+        # photo), moving around (foot).
+        lcd = QFrame()
+        lcd.setObjectName("lcd")
+        display = QVBoxLayout(lcd)
+        display.setContentsMargins(12, 6, 12, 9)
+        display.setSpacing(2)
         self.frame_number = label("", "frameNumber")
-        rail.addWidget(self.frame_number)
+        display.addWidget(self.frame_number)
+        self.counter = label("", "counter")
+        self.counter.setWordWrap(True)
+        self.counter.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.counter.setFixedHeight(34)  # two lines, so a longer count does not push the buttons
+        display.addWidget(self.counter)
+        rail.addWidget(lcd)
         self.photo_info = QWidget()
         info = QVBoxLayout(self.photo_info)
         info.setContentsMargins(0, 0, 0, 0)
@@ -472,11 +492,8 @@ class MainWindow(QMainWindow):
             action.setToolTip(control.toolTip())
             action.triggered.connect(control.click)
             self.tool_actions[control] = action
-        self.counter = label("", "counter")
-        self.counter.setWordWrap(True)
-        rail.addWidget(self.counter)
         decisions = QHBoxLayout()
-        decisions.setSpacing(8)
+        decisions.setSpacing(16)  # opposite answers: a slip of the hand should land between them
         self.reject_button = button("Reject", lambda: self.decide(False), "reject")
         self.reject_button.setIcon(mark_icon("rejected", "#dc7a60"))
         self.keep_button = button("Keep  ·  →", lambda: self.decide(True), "keep")
@@ -489,12 +506,17 @@ class MainWindow(QMainWindow):
             control.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             decisions.addWidget(control, 1)
         rail.addLayout(decisions)
-        self.summary_button = button("Summary", self.show_summary, "nav")
-        self.summary_button.setToolTip("Round 2 summary")
-        rail.addWidget(self.summary_button)
+        rail.addSpacing(8)
         self.undo_button = button("Undo  ·  Z", self.undo, "nav")
         self.undo_button.setToolTip("Undo the last decision · Z · also after a restart")
         rail.addWidget(self.undo_button)
+        rail.addStretch(1)
+        self.summary_button = button("Summary", self.show_summary, "nav")
+        self.summary_button.setToolTip("Round 2 summary")
+        policy = self.summary_button.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)  # round 1 has no summary; its place stays, so nothing jumps
+        self.summary_button.setSizePolicy(policy)
+        rail.addWidget(self.summary_button)
         self.previous_button = button("", lambda: self.navigate(-1), "nav")
         self.previous_button.setAccessibleName("Previous photo")
         self.next_button = button("", lambda: self.navigate(1), "nav")
