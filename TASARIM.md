@@ -1,6 +1,6 @@
 # Elek görünüm notları
 
-Bulgular `ORTAK_BEYIN/KITAPCIK/tasarim/elek/BRIEF.md` üzerinden ele alındı. Arayüz mevcut koyu nötr griyi ve iki turlu akışı kullanıyor.
+Arayüz mevcut koyu nötr griyi ve iki turlu akışı kullanıyor.
 
 | Bulgu | Durum |
 | --- | --- |
@@ -20,7 +20,7 @@ Bulgular `ORTAK_BEYIN/KITAPCIK/tasarim/elek/BRIEF.md` üzerinden ele alındı. A
 
 ## Yeni yerleşim (1.6.1b4)
 
-- Emir'in seçimi: normalde yalnız fotoğraf ve yanında dar bir karar sütunu (228 piksel). Film şeridi (`T`), bilgi (`I`) ve %100 (`F`) `More` menüsünde, kapalı başlar.
+- Normalde yalnız fotoğraf ve yanında dar bir karar sütunu (228 piksel). Film şeridi (`T`), bilgi (`I`) ve %100 (`F`) `More` menüsünde, kapalı başlar.
 - `G` bütün fotoğrafları tek sayfada gösterir. Orada karar verilemez.
 - Tutulan kare tik, elenen kare çarpı taşır. Zemin nötr gri kaldı.
 

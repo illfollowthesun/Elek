@@ -1307,7 +1307,7 @@ class MainWindow(QMainWindow):
             self.preview_photo = None
             self.toast.dismiss()  # "Picked for editing" belongs to the photo just left
             self.refresh(rescan=False)
-            self._run(self.session.refresh_picks, "Saving the pick list…", "Pick list saved · Divit: Images → Add from Elek")
+            self._run(self.session.refresh_picks, "Saving the pick list…", "Pick list saved in 02_edit")
 
     def export_contact_sheet(self):
         if not self.session or self.busy or self.mode != "edit" or not self.summary_requested or not self.session.edits:

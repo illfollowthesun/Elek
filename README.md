@@ -6,16 +6,16 @@ Elek (formerly Ayikla) is a keyboard-first Windows photo culling app for RAW+JPE
 
 **Windows x64 · beta · MIT**
 
-[Download Elek for Windows](https://github.com/illfollowthesun/Elek/releases/download/v1.6.1b1/Elek-1.6.1b1-Windows-x64.zip) · **Published beta: [v1.6.1b1](https://github.com/illfollowthesun/Elek/releases/tag/v1.6.1b1)**
+[Download Elek for Windows](https://github.com/illfollowthesun/Elek/releases/download/v1.6.1b7/Elek-1.6.1b7-Windows-x64.zip) · **Published beta: [v1.6.1b7](https://github.com/illfollowthesun/Elek/releases/tag/v1.6.1b7)**
 
-[Release notes](docs/releases/v1.6.1b1.md) · [Share feedback](https://github.com/illfollowthesun/Elek/issues/new?template=feedback.md) · [Report a bug](https://github.com/illfollowthesun/Elek/issues/new?template=bug_report.md)
+[Release notes](docs/releases/v1.6.1b7.md) · [Share feedback](https://github.com/illfollowthesun/Elek/issues/new?template=feedback.md) · [Report a bug](https://github.com/illfollowthesun/Elek/issues/new?template=bug_report.md)
 
-![Elek round 1 with Keep and Reject controls](docs/elek-1.6.1/round1.png)
+![Elek round 1 with Keep and Reject controls](docs/tasarim/round1.png)
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/elek-1.6.1/start.png" alt="Elek start screen" width="280"><br><sub>Open a shoot</sub></td>
-    <td width="33%"><img src="docs/elek-1.6.1/burst.png" alt="Burst comparison with a selected keeper" width="280"><br><sub>Compare a burst</sub></td>
+    <td width="33%"><img src="docs/tasarim/all.png" alt="All photos of a shoot with their decisions" width="280"><br><sub>See the whole shoot (G)</sub></td>
+    <td width="33%"><img src="docs/tasarim/burst.png" alt="Burst comparison with a selected keeper" width="280"><br><sub>Compare a burst</sub></td>
     <td width="33%"><img src="docs/elek-1.6.1/contact.png" alt="Contact sheet export" width="280"><br><sub>Share your shortlist</sub></td>
   </tr>
 </table>
@@ -54,8 +54,8 @@ On first launch Elek asks how the arrow keys should work; change it any time in 
 In both modes Backspace / PageUp go back, Space / PageDown go forward (the end of
 round 2 shows the summary), and every Reject shows "Rejected IMG_0001 · Z to undo"
 for three seconds. Clicking the left / right third of the photo also steps back /
-forward; double-click in the middle is 100% / Fit. The **Undo · Z**, **Previous**
-and **Next** buttons sit in the row with Reject and Keep.
+forward; double-click in the middle is 100% / Fit. The buttons stand in one
+column beside the photo: **Reject** and **Keep** level with its middle, **Undo · Z** under them, **Previous** and **Next** at the foot.
 
 | Key | Action |
 |---|---|
@@ -70,7 +70,8 @@ and **Next** buttons sit in the row with Reject and Keep.
 | F | 100% focus check / fit to window |
 | Drag with left mouse button | Pan while zoomed in |
 | I | EXIF: filename, time, shutter, aperture, ISO, focal length, lens |
-| T | Toggle filmstrip; click a thumbnail to jump |
+| G | See every photo of the shoot at once, with ticks and crosses; click or Enter opens one, Esc goes back |
+| T | Toggle filmstrip (closed at the start); click a thumbnail to jump |
 | H / ? | Keyboard help and app version |
 | Ctrl+O | Open another shoot folder |
 | Ctrl+I | Import verified copies from a card or folder |
@@ -93,12 +94,13 @@ photo was moved or renamed, Elek chooses the nearest undecided capture time;
 with no timestamps it uses natural filename order. In round 2 the fallback
 prefers kept photos not yet picked, then undecided round 1 photos if needed.
 
-The single top-right progress line shows round 1 decided/total, kept and rejected counts. After ten decisions in the current
+The small display beside the photo shows the frame number and one progress line: round 1 decided/total, kept and rejected counts. After ten decisions in the current
 session it adds an approximate remaining time based on the median seconds per
 frame (burst decisions count their newly decided frames). It resets when opening
 another shoot; previous sessions are not included. Round 2 shows the current position and edit-pick counts.
 
-The photo now has a quieter two-row footer and 16 px fit margins. Round instructions
+The photo has the window to itself, with one narrow column beside it. Filmstrip, photo
+information and 100% are in **More**, each with its key. Round instructions
 are in Help; ignored helper-file counts are in Folders. Start-screen cards wrap
 their text. Burst comparison uses a 2 px keeper border and image-corner number
 badges. See [before/after screenshots at 100% and 125%](docs/polish-1.5/README.md) and the
@@ -173,8 +175,8 @@ can use substantial transient memory. Multipage TIFF previews use the first page
 
 Edit-pick changes and the round 2 summary write/refresh
 `02_edit/ayikla_picks.json`, including capture metadata, palette swatches and an
-empty caption, for other apps to read. Divit 0.1.0-beta.11 and later adds the picks
-from it (Images → Add from Elek); see the
+empty caption, for other apps to read. The next beta of
+[Divit](https://github.com/illfollowthesun/Divit), a writing app, reads it; see the
 [versioned schema](docs/picks-schema.md). The previous JSON is archived and
 selection undo restores it.
 
@@ -205,7 +207,7 @@ A matching **JPG/JPEG with the same filename stem** is required for RAW pairing.
 
 ## Inspect your photos and reach your files
 
-The **Folders** menu opens the shoot, kept, rejected or edit folder in Explorer and shows current counts. **Open folder** below the photo opens that photo's current folder. The round summary also links to kept and rejected files.
+The **Folders** menu opens the shoot, kept, rejected or edit folder in Explorer and shows current counts. **More → Open folder** opens that photo's current folder. The round summary also links to kept and rejected files.
 
 Filmstrip edges: **green = kept, red = rejected, purple = picked for editing**. Rejected photos can be previewed; decision keys are disabled during that preview. Capture times within one second show a **Burst 2/5** hint. Missing EXIF fields show “—”.
 
@@ -253,7 +255,7 @@ We especially want feedback on the **Keep vs Edit distinction**, navigation spee
 
 Include the version shown in H help, Windows version, display scaling, camera and approximate photo count. Do not post private photos, personal paths, settings files or complete shoot journals.
 
-**283 tests passed**, including reopening and undoing a journal from the previous Turkish release. Windows DPI render checks cover 100%, 125% and 150%; the package is exercised on Windows 11 x64 with generated JPEGs and dummy RAW files. Other computers, multiple monitors, real card disconnection and ICC/color accuracy still need field testing. Minimum window size is 1024×680 logical pixels. RAW images are not decoded; automatic Lightroom import is not supported.
+**305 tests passed**, including reopening and undoing a journal from the previous Turkish release. Windows DPI render checks cover 100%, 125% and 150%; the package is exercised on Windows 11 x64 with generated JPEGs and dummy RAW files. Other computers, multiple monitors, real card disconnection and ICC/color accuracy still need field testing. Minimum window size is 1024×680 logical pixels. RAW images are not decoded; automatic Lightroom import is not supported.
 
 [Five-minute beta guide](BETA.md) · [Validation and benchmark report (Turkish)](RAPOR.md) · [Run from source and build](docs/GELISTIRME.md)
 
