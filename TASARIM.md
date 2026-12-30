@@ -11,16 +11,21 @@ Bulgular `ORTAK_BEYIN/KITAPCIK/tasarim/elek/BRIEF.md` üzerinden ele alındı. A
 | Soluk pasif düğmeler ve etkin gibi görünen renk eşiği | Pasif düğmelerin metni açıklaştırıldı. Kontrast denetimi 4,5:1 alt sınırını kullanıyor. Pasif renk eşiğinin zemini, metni ve kenarı ayrı görünüyor. |
 | Seri çekimde onay ve sayfalama | `Confirm` birincil düğme. İlk ve son sayfalarda karşılıksız gezinme düğmeleri pasif. Klavye onayı `Shift+Enter`. |
 
+## 30 Aralık 2026'da kapananlar (1.6.1b3)
+
+- `Back to photos` sağda normal genişlikte; boş renk sonucunda ne yapılacağı yazıyor.
+- `Filmstrip`, `Info` ve `100%` açıkken basılı görünüyor (`More` menüsünde işaretli). Boş klasörde film şeridi açılamıyor.
+- 2. tur özetinde eski seçim bildirimi kalmıyor; birincil düğme `Open 02_edit in Explorer`.
+- İlerleme çubuğu 6 piksel ve yuvarlak köşeli.
+
 ## Açık görünüm bulguları
 
-- Renk önerilerinde `Back to photos` tüm satırı kaplıyor ve boş sonuç alanının yönlendirmesi zayıf.
-- `Filmstrip`, `Info` ve `100%` için seçili durum ve üstte aktif tur sekmesinin vurgusu zayıf.
-- 2. tur özetinde önceki seçim bildirimi süresi dolana kadar görünebiliyor. 2. turda da 2. tura geçiş düğmesi vurgulanıyor. Boş klasörde film şeridi açılabiliyor.
-- İçe aktarmanın ilerleme çubuğu 2 piksel yüksekliğinde. EXIF kutusu ve seri çekim rozeti fotoğrafın aynı köşesini kaplıyor.
+- Üstte aktif tur sekmesinin vurgusu zayıf.
+- EXIF kutusu ve seri çekim rozeti fotoğrafın aynı köşesini kaplıyor.
 
 ## Ana ekranlar
 
-Görüntüler 29 Aralık 2026'da düzeltmelerden sonra, görünmez pencerede ve üretilmiş fotoğraflarla alındı (`scripts/polish_capture.py`). İlk altısı 1440×960, yedincisi %125 ölçekte 1152×768 mantıksal piksel.
+Görüntüler 30 Aralık 2026'da düzeltmelerden sonra, görünmez pencerede ve üretilmiş fotoğraflarla alındı (`scripts/polish_capture.py`). İlk altısı 1440×960, yedincisi %125 ölçekte 1152×768 mantıksal piksel.
 
 | Ekran | Görüntü |
 | --- | --- |
